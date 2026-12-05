@@ -503,8 +503,14 @@ func (s *Service) streamSource(source *captureSource) {
 			s.failCapture(source, fmt.Errorf("could not start Android capture helper: %w", err))
 			return
 		}
+		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("capture %s for device %s helper process started; waiting for Android control channel", source.id, source.serial)
+		}
 		controlWriter, err := connectControl(source.ctx)
 		if err != nil {
+			if s.cfg.Logger != nil {
+				s.cfg.Logger.Printf("capture %s for device %s control channel connection failed: %v", source.id, source.serial, err)
+			}
 			if cmd.Process != nil {
 				_ = cmd.Process.Kill()
 			}
@@ -512,6 +518,9 @@ func (s *Service) streamSource(source *captureSource) {
 			cleanup()
 			s.failCapture(source, err)
 			return
+		}
+		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("capture %s for device %s Android control channel connected", source.id, source.serial)
 		}
 		var orientationRestart atomic.Bool
 		source.setControlWriter(controlWriter)

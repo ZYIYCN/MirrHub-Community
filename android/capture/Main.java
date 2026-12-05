@@ -173,7 +173,10 @@ public final class Main {
             controlSocket = localServerSocketClass.getMethod("accept").invoke(controlServer);
             InputStream controlInput = (InputStream) controlSocket.getClass().getMethod("getInputStream")
                     .invoke(controlSocket);
-            new Control(context, sourceWidth, sourceHeight, controlInput, videoOutput).start(Thread.currentThread());
+            java.io.OutputStream controlOutput = (java.io.OutputStream) controlSocket.getClass()
+                    .getMethod("getOutputStream").invoke(controlSocket);
+            new Control(context, sourceWidth, sourceHeight, controlInput, controlOutput, videoOutput)
+                    .start(Thread.currentThread());
             Class<?> codecClass = Class.forName("android.media.MediaCodec");
             Class<?> formatClass = Class.forName("android.media.MediaFormat");
             Class<?> surfaceClass = Class.forName("android.view.Surface");

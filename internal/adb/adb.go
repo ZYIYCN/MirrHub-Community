@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -322,13 +323,27 @@ func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, dis
 		waitCtx, cancel := context.WithTimeout(connectCtx, 8*time.Second)
 		defer cancel()
 		endpoint := net.JoinHostPort("127.0.0.1", strconv.Itoa(localControlPort))
+		deadline, _ := waitCtx.Deadline()
 		var lastErr error
 		for {
 			connection, dialErr := (&net.Dialer{Timeout: 250 * time.Millisecond}).DialContext(waitCtx, "tcp", endpoint)
 			if dialErr == nil {
-				return connection, nil
+				_ = connection.SetReadDeadline(deadline)
+				handshake := make([]byte, 4)
+				if _, handshakeErr := io.ReadFull(connection, handshake); handshakeErr == nil {
+					if string(handshake) != "MHC1" {
+						_ = connection.Close()
+						return nil, fmt.Errorf("Android control channel returned an invalid handshake")
+					}
+					_ = connection.SetReadDeadline(time.Time{})
+					return connection, nil
+				} else {
+					lastErr = handshakeErr
+					_ = connection.Close()
+				}
+			} else {
+				lastErr = dialErr
 			}
-			lastErr = dialErr
 			select {
 			case <-waitCtx.Done():
 				return nil, fmt.Errorf("connect Android control channel: %w (last error: %v)", waitCtx.Err(), lastErr)

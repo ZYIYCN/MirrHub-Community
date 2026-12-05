@@ -4,6 +4,7 @@ import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -50,6 +51,7 @@ final class Control implements Runnable {
     private static final int AXIS_HSCROLL = 10;
 
     private final DataInputStream input;
+    private final OutputStream controlOutput;
     private final FileOutputStream output;
     private final Object context;
     private final int width;
@@ -62,11 +64,12 @@ final class Control implements Runnable {
     private int nextAndroidPointerId;
     private Thread captureThread;
 
-    Control(Object context, int width, int height, InputStream input, FileOutputStream output) {
+    Control(Object context, int width, int height, InputStream input, OutputStream controlOutput, FileOutputStream output) {
         this.context = context;
         this.width = width;
         this.height = height;
         this.input = new DataInputStream(input);
+        this.controlOutput = controlOutput;
         this.output = output;
     }
 
@@ -81,6 +84,8 @@ final class Control implements Runnable {
     public void run() {
         try {
             prepareInputManager();
+            controlOutput.write(new byte[] { 'M', 'H', 'C', '1' });
+            controlOutput.flush();
             System.err.println(TAG + ": control channel ready");
             System.err.flush();
             while (true) {
