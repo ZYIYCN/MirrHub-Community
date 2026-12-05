@@ -1331,7 +1331,7 @@ func (s *Service) waitAIControlError(serial, id string) error {
 	select {
 	case message := <-current.controlErrors:
 		lower := strings.ToLower(message)
-		if strings.Contains(lower, "injecting input events requires") || strings.Contains(lower, "inject_events") {
+		if strings.Contains(lower, "injecting input events requires") || strings.Contains(lower, "inject_events") || strings.Contains(lower, "android rejected touch event") {
 			return fmt.Errorf("INPUT_PERMISSION_REQUIRED: 请在手机打开 设置 → 更多设置 → 开发者选项 → USB 调试（安全设置），确认手机上的授权提示后重试。设备返回：%s", message)
 		}
 		return errors.New(message)

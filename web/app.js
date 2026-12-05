@@ -438,7 +438,7 @@ function requireWebRTC() {
 }
 
 function showInputPermissionHelp(session, message) {
-  if (!/INJECT_EVENTS|Injecting input events requires/i.test(message || '')
+  if (!/INJECT_EVENTS|Injecting input events requires|Android rejected touch event/i.test(message || '')
       || inputPermissionPrompted.has(session.serial)) return;
   inputPermissionPrompted.add(session.serial);
   if (!inputPermissionDialog.open) inputPermissionDialog.showModal();
