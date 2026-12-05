@@ -469,13 +469,27 @@ function pressAndroidKey(keycode, metaState = 0, session = active) {
 
 function pointerPosition(event, session = active) {
   const rect = session.video.getBoundingClientRect();
-  const displayX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  const displayY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  if (!rect.width || !rect.height) return {x:0, y:0};
+  let displayX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  let displayY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
   if (session.video.closest('.device-card.phone-rotate-video')) {
-    // The mobile card rotates the landscape frame 90 degrees clockwise.
-    return {x: displayY, y: 1 - displayX};
+    // Undo the CSS rotation before accounting for object-fit cropping.
+    [displayX, displayY] = [displayY, 1 - displayX];
   }
-  return {x: displayX, y: displayY};
+  const boxWidth = session.video.clientWidth;
+  const boxHeight = session.video.clientHeight;
+  const sourceWidth = session.video.videoWidth;
+  const sourceHeight = session.video.videoHeight;
+  if (!boxWidth || !boxHeight || !sourceWidth || !sourceHeight) return {x:displayX, y:displayY};
+  const scale = Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight);
+  const renderedWidth = sourceWidth * scale;
+  const renderedHeight = sourceHeight * scale;
+  const offsetX = (renderedWidth - boxWidth) / 2;
+  const offsetY = (renderedHeight - boxHeight) / 2;
+  return {
+    x: Math.max(0, Math.min(1, (displayX * boxWidth + offsetX) / renderedWidth)),
+    y: Math.max(0, Math.min(1, (displayY * boxHeight + offsetY) / renderedHeight))
+  };
 }
 
 function sendPointer(event, action, session = active) {

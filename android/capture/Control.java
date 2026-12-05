@@ -217,6 +217,7 @@ final class Control implements Runnable {
         TouchPoint point = pointers.get(pointerId);
         if (action == ACTION_DOWN) {
             if (point != null || pointers.size() >= 10) {
+                cancelActiveTouches();
                 throw new IllegalArgumentException("invalid pointer down " + pointerId);
             }
             point = new TouchPoint(nextPointerId(), normalizedX * width, normalizedY * height, pressure);
@@ -242,16 +243,46 @@ final class Control implements Runnable {
         }
 
         Object event = obtainMotionEvent(androidAction, snapshot, SOURCE_TOUCHSCREEN, 0, 0, 0);
-        if (!inject(event)) {
-            throw new IllegalStateException("Android rejected touch event");
+        boolean accepted;
+        try {
+            accepted = inject(event);
+        } catch (Throwable error) {
+            recycle(event);
+            cancelActiveTouches();
+            throw error;
         }
         recycle(event);
+        if (!accepted) {
+            cancelActiveTouches();
+            throw new IllegalStateException("Android rejected touch event (action=" + action
+                    + ", x=" + normalizedX + ", y=" + normalizedY + ")");
+        }
 
         if (action == ACTION_UP) {
             pointers.remove(pointerId);
         } else if (action == ACTION_CANCEL) {
             pointers.clear();
         }
+    }
+
+    private void cancelActiveTouches() {
+        if (pointers.isEmpty()) {
+            touchDownTime = 0;
+            return;
+        }
+        try {
+            Object cancel = obtainMotionEvent(ACTION_CANCEL,
+                    new ArrayList<TouchPoint>(pointers.values()), SOURCE_TOUCHSCREEN, 0, 0, 0);
+            try {
+                inject(cancel);
+            } finally {
+                recycle(cancel);
+            }
+        } catch (Throwable ignored) {
+            // Clear local pointer state even when Android refuses the cancel.
+        }
+        pointers.clear();
+        touchDownTime = 0;
     }
 
     private int nextPointerId() {

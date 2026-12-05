@@ -60,6 +60,7 @@ type Service struct {
 	screens          map[string]screenSnapshot
 	artifacts        map[string]artifact
 	approvals        map[string]pendingApproval
+	pointerNamespace uint32
 	closed           bool
 	monitorCancel    context.CancelFunc
 }
@@ -89,6 +90,7 @@ type session struct {
 	controlMu   sync.Mutex
 	controlData *webrtc.DataChannel
 	audioData   *webrtc.DataChannel
+	pointerNS   uint32
 }
 
 type sessionRequest struct {
@@ -612,7 +614,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 			if current == nil || !message.IsString {
 				return
 			}
-			encoded, encodeErr := encodeControlMessage(message.Data)
+			encoded, encodeErr := encodeControlMessageForSession(message.Data, current)
 			if encodeErr != nil {
 				current.sendControlStatus("error", encodeErr.Error())
 				return
@@ -672,6 +674,8 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "WebRTC viewer capacity changed; retry"})
 		return
 	}
+	s.pointerNamespace = s.pointerNamespace%((1<<20)-1) + 1
+	current.pointerNS = s.pointerNamespace
 	source = s.captures[request.Serial]
 	if source == nil {
 		if len(s.captures) >= s.settings.MaxConcurrentSessions() {
