@@ -23,7 +23,7 @@ MirrHub 服务端常驻运行并维护设备连接，通过浏览器即可同时
 - 在网页中查看设备、投屏并进行控制。
 - 支持多设备同时投屏，默认并发上限为 12。
 - 设备配对、设置和通知配置保存在持久化数据目录中。
-- 支持 Linux amd64 和 arm64；Windows Docker Desktop 通常通过 Android 无线调试连接手机。
+- 支持 Linux Docker amd64 和 arm64，以及 Windows 原生 amd64 和 arm64 应用。
 
 ## 使用说明
 
@@ -169,6 +169,17 @@ docker compose -f compose.yaml -f compose.linux-usb.yaml exec mirrhub adb device
 
 同一个 Linux/NAS 容器可以同时连接 USB 手机和无线手机，不需要运行两个 MirrHub 容器；无线手机按上一节的步骤配对即可。
 
+## Windows 原生应用
+
+Windows 原生版本直接使用 Windows 网络栈和 USB 接口，不需要 Docker Desktop。它包含后台 MirrHub 服务、ADB、Android 采集 helper，以及内嵌管理网页的桌面窗口。
+
+1. 从 [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases) 下载匹配架构的 `windows-amd64` 或 `windows-arm64` ZIP 包，解压到长期使用的目录。
+2. 运行 `mirrhub-manager.exe`。窗口顶部显示服务状态，管理后台直接内嵌在窗口中。
+3. 需要登录 Windows 后自动启动服务时，勾选“Windows 登录时自动启动”。未勾选时，服务只会在手动打开管理器后启动。关闭管理器窗口不会停止服务。
+4. 手机开启 USB 调试并连接电脑，在手机上确认 USB 调试授权；Windows 可能需要先安装手机厂商提供的 ADB USB 驱动。也可在内嵌网页中扫描和配对无线设备。
+
+后台服务只监听本机 `localhost:17890`。用户数据和 ADB 配对密钥保存在 `%LOCALAPPDATA%\MirrHub`。桌面窗口依赖 Microsoft Edge WebView2 Runtime；如果启动时提示缺少运行时，请先安装该运行时。该版本适用于 Windows x64 和 ARM64；USB 驱动需与电脑上的 Windows 架构兼容。
+
 ## NAS 部署提示
 
 - x86_64 NAS 选择 `linux/amd64` 镜像；ARM64 NAS 选择 `linux/arm64`。GHCR 的多架构镜像通常由 Docker 自动选择合适版本。
@@ -202,6 +213,8 @@ docker compose down
 ```
 
 只有确认要永久删除 ADB 密钥、配对信息和所有持久化配置时，才使用 `docker compose down -v`。
+
+Windows 原生应用的数据保存在 `%LOCALAPPDATA%\MirrHub`，删除程序目录不会自动删除该用户数据目录。
 
 ## 从源码构建
 
@@ -244,6 +257,8 @@ docker image ls mirrhub
 ```
 
 ARM64 主机使用 `mirrhub-linux-arm64.tar`。两个手动构建归档中的镜像标签均为 `mirrhub:latest`，不再包含 commit SHA 或架构。手动构建产物只附在本次 Actions 运行中，保留 14 天；不会推送 GHCR，也不会加入 GitHub Release。正式发布仍只能由 `v*` 版本标签触发，发布产物文件名和归档内镜像标签均包含版本号，例如 `mirrhub-v1.0.0-linux-amd64.tar` 和 `ghcr.io/zyiycn/mirrhub:v1.0.0`。
+
+Windows 原生应用由单独的 **Build Windows applications** 工作流构建。手动运行该工作流会生成 `windows-amd64` 和 `windows-arm64` 两个可下载 ZIP 产物；创建并发布版本 Release 后，工作流会把带版本号的 Windows ZIP 附加到对应 Release。该流程不会改变 Docker 镜像构建和发布任务。
 
 ## 帮助与许可
 

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -21,10 +22,23 @@ import (
 )
 
 func main() {
-	stdioMode := len(os.Args) > 1 && os.Args[1] == "mcp-stdio"
+	command := "serve"
+	if len(os.Args) > 1 && (os.Args[1] == "background" || os.Args[1] == "mcp-stdio") {
+		command = os.Args[1]
+	} else if len(os.Args) > 1 {
+		fmt.Fprintf(os.Stderr, "unknown command %q\n", os.Args[1])
+		os.Exit(2)
+	}
+	configurePlatformDefaults()
+	stdioMode := command == "mcp-stdio"
 	logOutput := io.Writer(os.Stdout)
 	if stdioMode {
 		logOutput = os.Stderr
+	} else if command == "background" {
+		if writer, err := openBackgroundLog(); err == nil {
+			defer writer.Close()
+			logOutput = writer
+		}
 	}
 	logger := log.New(logOutput, "mirrhub ", log.LstdFlags|log.LUTC)
 	adbPath, err := exec.LookPath(env("MIRRHUB_ADB", "adb"))
