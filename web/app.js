@@ -364,10 +364,7 @@ function updateVideoLayout(session) {
     session.videoResolution = `${width} × ${height}`;
     session.videoAspectRatio = width / height;
     if (active === session) resolutionNode.textContent = session.videoResolution;
-    requestAnimationFrame(() => {
-      layoutCarousel();
-      updateFullscreenPreviewLayout();
-    });
+    scheduleResponsiveLayout();
   }
 }
 
@@ -1026,6 +1023,17 @@ function layoutCarousel() {
     object.element.style.pointerEvents = magnitude <= 2 ? 'auto' : 'none';
   });
   renderCarouselScene();
+}
+
+let responsiveLayoutScheduled = false;
+function scheduleResponsiveLayout() {
+  if (responsiveLayoutScheduled) return;
+  responsiveLayoutScheduled = true;
+  requestAnimationFrame(() => {
+    responsiveLayoutScheduled = false;
+    layoutCarousel();
+    updateFullscreenPreviewLayout();
+  });
 }
 
 function carouselAngle(offset) {
@@ -1883,7 +1891,7 @@ addDeviceConnectButton.addEventListener('click', async () => {
     addDeviceConnectButton.textContent = '已配对，连接并保存';
   }
 });
-window.addEventListener('resize', layoutCarousel);
+window.addEventListener('resize', scheduleResponsiveLayout);
 
 document.querySelectorAll('[data-intent]').forEach(button => button.addEventListener('click', () => openSystemIntent(button.dataset.intent)));
 document.querySelector('#files-open').addEventListener('click', () => { openFeatureDialog(fileDialog); loadPhoneFiles(''); });
@@ -2395,12 +2403,8 @@ deviceAudioInput.addEventListener('change', () => {
   if (selectedSerial()) saveDeviceSettings();
 });
 saveConcurrencyButton.addEventListener('click', saveConcurrencyLimit);
-window.addEventListener('resize', () => {
-  for (const session of sessions.values()) updateVideoLayout(session);
-  updateFullscreenPreviewLayout();
-});
 const dockResizeObserver = new ResizeObserver(() => {
-  if (carouselObjects.length) requestAnimationFrame(layoutCarousel);
+  if (carouselObjects.length) scheduleResponsiveLayout();
 });
 dockResizeObserver.observe(deviceDock);
 window.addEventListener('beforeunload', () => {
