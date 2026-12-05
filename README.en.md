@@ -175,7 +175,7 @@ The native Windows version uses the Windows network stack and USB ports directly
 
 1. Download the matching `windows-amd64` or `windows-arm64` ZIP from [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases) and extract it to a permanent folder.
 2. Run `mirrhub-manager.exe`. The window shows the service status and embeds the management page.
-3. Check **Start the service automatically when I sign in to Windows** to enable logon startup. When unchecked, the service starts only after you open the manager. Closing the manager window does not stop the service.
+3. Check **Start the service automatically when I sign in to Windows** to launch MirrHub in the notification area at sign-in. Right-click the MirrHub tray icon to open the window or fully exit the app and service. Closing the window hides it to the tray; choose **Exit MirrHub** to stop both the manager and background service.
 4. Enable USB debugging, connect the phone, and approve the USB debugging prompt on the phone. Windows may require the phone manufacturer's ADB USB driver. Wireless devices can also be scanned and paired in the embedded page.
 
 The background service listens on the local machine at `localhost:17890`. User settings and ADB pairing keys are stored under `%LOCALAPPDATA%\MirrHub`. The desktop window requires Microsoft Edge WebView2 Runtime; install it if the app reports that it is missing. Windows builds are provided for x64 and ARM64. USB drivers must be compatible with the Windows architecture.

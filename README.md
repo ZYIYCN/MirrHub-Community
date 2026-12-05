@@ -175,7 +175,7 @@ Windows 原生版本直接使用 Windows 网络栈和 USB 接口，不需要 Doc
 
 1. 从 [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases) 下载匹配架构的 `windows-amd64` 或 `windows-arm64` ZIP 包，解压到长期使用的目录。
 2. 运行 `mirrhub-manager.exe`。窗口顶部显示服务状态，管理后台直接内嵌在窗口中。
-3. 需要登录 Windows 后自动启动服务时，勾选“Windows 登录时自动启动”。未勾选时，服务只会在手动打开管理器后启动。关闭管理器窗口不会停止服务。
+3. 需要登录 Windows 后自动启动时，勾选“Windows 登录时自动启动”。管理器会在登录后驻留系统托盘，右键 MirrHub 图标可打开窗口或完整退出服务。关闭窗口会隐藏到托盘；选择“退出 MirrHub”才会同时关闭管理器和后台服务。
 4. 手机开启 USB 调试并连接电脑，在手机上确认 USB 调试授权；Windows 可能需要先安装手机厂商提供的 ADB USB 驱动。也可在内嵌网页中扫描和配对无线设备。
 
 后台服务只监听本机 `localhost:17890`。用户数据和 ADB 配对密钥保存在 `%LOCALAPPDATA%\MirrHub`。桌面窗口依赖 Microsoft Edge WebView2 Runtime；如果启动时提示缺少运行时，请先安装该运行时。该版本适用于 Windows x64 和 ARM64；USB 驱动需与电脑上的 Windows 架构兼容。

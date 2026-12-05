@@ -97,7 +97,8 @@ jobs:
           1. Extract this folder to a permanent location.
           2. Run mirrhub-manager.exe.
           3. The manager starts MirrHub and embeds the management page in its window.
-          4. Enable “Windows 登录时自动启动” in the manager if you want the background service to start at user logon.
+          4. Closing the window hides MirrHub in the Windows notification area. Right-click its icon to reopen the manager or fully exit the manager and service.
+          5. Enable “Windows 登录时自动启动” in the manager to launch MirrHub in the notification area at user logon.
 
           The embedded page is available locally at http://localhost:17890/.
           USB debugging requires the Android USB driver for your phone and RSA authorization on the phone.

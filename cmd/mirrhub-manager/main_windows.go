@@ -16,8 +16,10 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unsafe"
 
 	"github.com/jchv/go-webview2"
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -27,8 +29,9 @@ var managerHTML string
 const startupValueName = "MirrHub"
 
 type managerAPI struct {
-	serverPath string
-	startMu    sync.Mutex
+	serverPath  string
+	managerPath string
+	startMu     sync.Mutex
 }
 
 type serviceStatus struct {
@@ -37,15 +40,22 @@ type serviceStatus struct {
 }
 
 func main() {
+	startInTray := len(os.Args) > 1 && os.Args[1] == "--tray"
 	serverPath, err := findServerExecutable()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	api := &managerAPI{serverPath: serverPath}
+	managerPath, err := os.Executable()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	api := &managerAPI{serverPath: serverPath, managerPath: managerPath}
 	if err := api.startService(); err != nil {
 		fmt.Fprintln(os.Stderr, "启动 MirrHub 服务失败：", err)
 	}
+	defer api.stopService()
 	dataDir := filepath.Join(os.Getenv("LOCALAPPDATA"), "MirrHub", "WebView2")
 	_ = os.MkdirAll(dataDir, 0o700)
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
@@ -53,6 +63,7 @@ func main() {
 		WindowOptions: webview2.WindowOptions{Title: "MirrHub", Width: 1360, Height: 900, Center: true},
 	})
 	if w == nil {
+		api.stopService()
 		fmt.Fprintln(os.Stderr, "无法创建 MirrHub 窗口。请安装 Microsoft Edge WebView2 Runtime 后重试。")
 		os.Exit(1)
 	}
@@ -66,8 +77,18 @@ func main() {
 	if err := w.Bind("setAutostart", api.setAutostart); err != nil {
 		panic(err)
 	}
+	tray, err := installTray(w, api)
+	if err != nil {
+		api.stopService()
+		fmt.Fprintln(os.Stderr, "无法创建 MirrHub 系统托盘图标：", err)
+		os.Exit(1)
+	}
+	defer tray.cleanup()
 	w.SetSize(1360, 900, webview2.HintNone)
 	w.SetHtml(managerHTML)
+	if startInTray {
+		tray.hideWindow()
+	}
 	w.Run()
 }
 
@@ -108,7 +129,17 @@ func (api *managerAPI) getAutostart() bool {
 	}
 	defer key.Close()
 	value, _, err := key.GetStringValue(startupValueName)
-	return err == nil && strings.Contains(strings.ToLower(value), "mirrhub.exe") && strings.Contains(strings.ToLower(value), "background")
+	if err != nil {
+		return false
+	}
+	lowerValue := strings.ToLower(value)
+	if strings.Contains(lowerValue, strings.ToLower(api.managerPath)) && strings.Contains(lowerValue, "--tray") {
+		return true
+	}
+	if strings.Contains(lowerValue, strings.ToLower(api.serverPath)) && strings.Contains(lowerValue, "background") {
+		return api.setAutostart(true) == nil
+	}
+	return false
 }
 
 func (api *managerAPI) setAutostart(enabled bool) error {
@@ -123,8 +154,12 @@ func (api *managerAPI) setAutostart(enabled bool) error {
 		}
 		return nil
 	}
-	command := fmt.Sprintf("\"%s\" background", api.serverPath)
+	command := fmt.Sprintf("\"%s\" --tray", api.managerPath)
 	return key.SetStringValue(startupValueName, command)
+}
+
+func (api *managerAPI) stopService() {
+	stopProcessesByImage(api.serverPath)
 }
 
 func (api *managerAPI) startService() error {
@@ -139,8 +174,47 @@ func (api *managerAPI) startService() error {
 	if err := command.Start(); err != nil {
 		return err
 	}
-	if err := command.Process.Release(); err != nil {
-		return err
+	return command.Process.Release()
+}
+
+func stopProcessesByImage(expectedPath string) {
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return
 	}
-	return nil
+	defer windows.CloseHandle(snapshot)
+
+	var entry windows.ProcessEntry32
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	if err := windows.Process32First(snapshot, &entry); err != nil {
+		return
+	}
+	for {
+		if strings.EqualFold(filepath.Base(windows.UTF16ToString(entry.ExeFile[:])), filepath.Base(expectedPath)) {
+			stopProcessIfImageMatches(entry.ProcessID, expectedPath)
+		}
+		if err := windows.Process32Next(snapshot, &entry); err != nil {
+			return
+		}
+	}
+}
+
+func stopProcessIfImageMatches(processID uint32, expectedPath string) {
+	process, err := windows.OpenProcess(windows.PROCESS_TERMINATE|windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, processID)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(process)
+
+	imagePath := make([]uint16, windows.MAX_PATH*4)
+	imagePathLength := uint32(len(imagePath))
+	if err := windows.QueryFullProcessImageName(process, 0, &imagePath[0], &imagePathLength); err != nil {
+		return
+	}
+	if !strings.EqualFold(filepath.Clean(windows.UTF16ToString(imagePath[:imagePathLength])), filepath.Clean(expectedPath)) {
+		return
+	}
+	if err := windows.TerminateProcess(process, 0); err == nil {
+		_, _ = windows.WaitForSingleObject(process, 5000)
+	}
 }
