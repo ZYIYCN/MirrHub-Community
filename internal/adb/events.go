@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"hash/fnv"
-	"os/exec"
 	"regexp"
 	"sort"
 	"strconv"
@@ -138,7 +137,7 @@ func (c *Client) contentQuery(ctx context.Context, serial string, args ...string
 	for i, arg := range args {
 		quoted[i] = shellQuote(arg)
 	}
-	command := exec.CommandContext(ctx, c.path, "-s", serial, "shell", strings.Join(quoted, " "))
+	command := commandContext(ctx, c.path, "-s", serial, "shell", strings.Join(quoted, " "))
 	stdout, err := command.StdoutPipe()
 	if err != nil {
 		return nil, fmt.Errorf("open ADB content query output: %w", err)

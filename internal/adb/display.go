@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
@@ -26,7 +25,7 @@ var (
 func (c *Client) CaptureDisplay(ctx context.Context, serial string) (DisplayInfo, error) {
 	queryCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(queryCtx, c.path, "-s", serial, "shell", "dumpsys", "display").CombinedOutput()
+	output, err := commandContext(queryCtx, c.path, "-s", serial, "shell", "dumpsys", "display").CombinedOutput()
 	if err != nil {
 		return DisplayInfo{}, fmt.Errorf("read Android display information: %w: %s", err, strings.TrimSpace(string(output)))
 	}
@@ -40,7 +39,7 @@ func (c *Client) CaptureDisplay(ctx context.Context, serial string) (DisplayInfo
 	if display.Width <= 0 || display.Height <= 0 {
 		// Some vendor dumps omit mViewports; `wm size` reports the active override
 		// when present, otherwise the physical display dimensions.
-		wmOutput, wmErr := exec.CommandContext(queryCtx, c.path, "-s", serial, "shell", "wm", "size").CombinedOutput()
+		wmOutput, wmErr := commandContext(queryCtx, c.path, "-s", serial, "shell", "wm", "size").CombinedOutput()
 		if wmErr != nil {
 			return DisplayInfo{}, fmt.Errorf("could not determine Android display size: %w: %s", wmErr, strings.TrimSpace(string(wmOutput)))
 		}
