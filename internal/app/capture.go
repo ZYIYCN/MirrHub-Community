@@ -571,9 +571,12 @@ func (s *Service) streamSource(source *captureSource) {
 		source.processMu.Unlock()
 		source.clearControlWriter(stdin)
 		_ = stdin.Close()
+		remoteDiagnostics := s.cfg.ADB.CaptureDiagnostics(context.Background(), source.serial, source.id)
+		localDiagnostics := strings.TrimSpace(captureStderr.String())
+		diagnostics := strings.TrimSpace(strings.Join([]string{remoteDiagnostics, localDiagnostics}, "\n"))
 		cleanup()
-		if s.cfg.Logger != nil && captureStderr.Len() > 0 {
-			s.cfg.Logger.Printf("capture %s Android capture helper diagnostics:\n%s", source.id, strings.TrimSpace(captureStderr.String()))
+		if s.cfg.Logger != nil && diagnostics != "" {
+			s.cfg.Logger.Printf("capture %s Android capture helper diagnostics:\n%s", source.id, diagnostics)
 		}
 		if source.ctx.Err() != nil {
 			return
@@ -591,8 +594,8 @@ func (s *Service) streamSource(source *captureSource) {
 			continue
 		}
 		if streamErr != nil && !errors.Is(streamErr, context.Canceled) {
-			if details := strings.TrimSpace(captureStderr.String()); details != "" {
-				streamErr = fmt.Errorf("%w; Android capture helper stderr: %s", streamErr, details)
+			if diagnostics != "" {
+				streamErr = fmt.Errorf("%w; Android capture helper stderr: %s", streamErr, diagnostics)
 			}
 			s.failCapture(source, fmt.Errorf("could not read Android H.264 stream: %w", streamErr))
 			return
@@ -603,8 +606,8 @@ func (s *Service) streamSource(source *captureSource) {
 			} else {
 				waitErr = fmt.Errorf("Android capture helper exited before producing a video frame: %w", waitErr)
 			}
-			if details := strings.TrimSpace(captureStderr.String()); details != "" {
-				waitErr = fmt.Errorf("%w; capture helper stderr: %s", waitErr, details)
+			if diagnostics != "" {
+				waitErr = fmt.Errorf("%w; capture helper stderr: %s", waitErr, diagnostics)
 			}
 			s.failCapture(source, fmt.Errorf("Android capture helper failed: %w", waitErr))
 			return

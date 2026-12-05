@@ -276,6 +276,7 @@ func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, dis
 		return nil, nil, err
 	}
 	remotePath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".jar"
+	diagnosticsPath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".log"
 	pushOutput, err := commandContext(ctx, c.path, "-s", serial, "push", c.helperJar, remotePath).CombinedOutput()
 	if err != nil {
 		return nil, nil, fmt.Errorf("push Android capture helper: %w: %s", err, strings.TrimSpace(string(pushOutput)))
@@ -283,21 +284,44 @@ func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, dis
 	cleanup := func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		output, cleanupErr := commandContext(cleanupCtx, c.path, "-s", serial, "shell", "rm", "-f", remotePath).CombinedOutput()
+		output, cleanupErr := commandContext(cleanupCtx, c.path, "-s", serial, "shell", "rm", "-f", remotePath, diagnosticsPath).CombinedOutput()
 		if cleanupErr != nil {
 			fmt.Printf("mirrhub: could not remove capture helper from device %s: %v: %s\n", serial, cleanupErr, strings.TrimSpace(string(output)))
 		}
 	}
 
-	args := []string{
-		"-s", serial, "shell", "CLASSPATH=" + remotePath,
+	// Do not use `adb shell` for the encoded stream. On Windows, the shell-v2
+	// transport can insert unframed bytes between large writes and corrupt the
+	// length-prefixed H.264 records. `exec-out` provides a raw stdout channel.
+	// It does not expose a separate remote stderr stream, so keep helper
+	// diagnostics in a per-session device file and retrieve them separately.
+	remoteCommand := strings.Join([]string{
+		"CLASSPATH=" + remotePath,
 		"app_process", "/", "com.mirrhub.capture.Main",
 		fmt.Sprint(display.Width), fmt.Sprint(display.Height), fmt.Sprint(display.LayerStack),
 		fmt.Sprint(outputWidth), fmt.Sprint(outputHeight), fmt.Sprint(bitrate), fmt.Sprint(maxFPS),
 		strconv.FormatBool(audioEnabled),
-	}
+		"2>" + diagnosticsPath,
+	}, " ")
+	args := []string{"-s", serial, "exec-out", "sh", "-c", remoteCommand}
 	cmd := commandContext(ctx, c.path, args...)
 	return cmd, cleanup, nil
+}
+
+// CaptureDiagnostics returns stderr written by the Android capture helper.
+// The session ID is validated because it selects a device-side temporary file.
+func (c *Client) CaptureDiagnostics(ctx context.Context, serial, sessionID string) string {
+	if serial == "" || strings.ContainsAny(serial, "\x00\r\n") || !isSessionID(sessionID) {
+		return ""
+	}
+	readCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	path := "/data/local/tmp/mirrhub-capture-" + sessionID + ".log"
+	output, err := commandContext(readCtx, c.path, "-s", serial, "shell", "cat", path).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(output))
 }
 
 type androidProcess struct {

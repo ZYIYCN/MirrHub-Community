@@ -2,7 +2,6 @@ package app
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -1133,13 +1132,8 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 		cleanup()
 		return err
 	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		_ = stdin.Close()
-		helperCancel()
-		cleanup()
-		return err
-	}
+	var localStderr bytes.Buffer
+	cmd.Stderr = &localStderr
 	if err := cmd.Start(); err != nil {
 		_ = stdin.Close()
 		helperCancel()
@@ -1163,14 +1157,18 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 	go func() {
 		defer close(helperClosed)
 		go func() {
-			scanner := bufio.NewScanner(stderr)
-			for scanner.Scan() {
-				line := scanner.Text()
-				if strings.Contains(line, "control channel ready") {
-					current.readyOnce.Do(func() { close(current.ready) })
-				}
-				if s.cfg.Logger != nil && strings.Contains(line, "capture failed") {
-					s.cfg.Logger.Printf("AI helper %s: %s", current.id, line)
+			ticker := time.NewTicker(200 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-helperCtx.Done():
+					return
+				case <-ticker.C:
+					diagnostics := s.cfg.ADB.CaptureDiagnostics(helperCtx, current.serial, current.id)
+					if strings.Contains(diagnostics, "control channel ready") {
+						current.readyOnce.Do(func() { close(current.ready) })
+						return
+					}
 				}
 			}
 		}()
@@ -1180,6 +1178,13 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 		})
 		_ = cmd.Wait()
 		_ = stdin.Close()
+		diagnostics := strings.TrimSpace(strings.Join([]string{
+			s.cfg.ADB.CaptureDiagnostics(context.Background(), current.serial, current.id),
+			strings.TrimSpace(localStderr.String()),
+		}, "\n"))
+		if s.cfg.Logger != nil && strings.Contains(diagnostics, "capture failed") {
+			s.cfg.Logger.Printf("AI helper %s: %s", current.id, diagnostics)
+		}
 		cleanup()
 		current.mu.Lock()
 		standalone := current.source == nil && current.helperClosed == helperClosed
