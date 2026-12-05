@@ -40,6 +40,7 @@ type serviceStatus struct {
 }
 
 func main() {
+	enableHighDPI()
 	startInTray := len(os.Args) > 1 && os.Args[1] == "--tray"
 	serverPath, err := findServerExecutable()
 	if err != nil {
