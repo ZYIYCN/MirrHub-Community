@@ -249,41 +249,53 @@ func (c *Client) Disconnect(ctx context.Context, serial string) error {
 	return nil
 }
 
-func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, display DisplayInfo, maxSize, bitrate, maxFPS int, audioEnabled bool) (*exec.Cmd, func(), error) {
+func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, display DisplayInfo, maxSize, bitrate, maxFPS int, audioEnabled bool) (*exec.Cmd, func(context.Context) (net.Conn, error), func(), error) {
 	if serial == "" || strings.ContainsAny(serial, "\x00\r\n") {
-		return nil, nil, fmt.Errorf("invalid ADB serial")
+		return nil, nil, nil, fmt.Errorf("invalid ADB serial")
 	}
 	if !isSessionID(sessionID) {
-		return nil, nil, fmt.Errorf("invalid capture session ID")
+		return nil, nil, nil, fmt.Errorf("invalid capture session ID")
 	}
 	if c.helperJar == "" {
-		return nil, nil, fmt.Errorf("Android capture helper JAR path is not configured")
+		return nil, nil, nil, fmt.Errorf("Android capture helper JAR path is not configured")
 	}
 	if info, err := os.Stat(c.helperJar); err != nil {
-		return nil, nil, fmt.Errorf("Android capture helper JAR is unavailable at %s: %w", c.helperJar, err)
+		return nil, nil, nil, fmt.Errorf("Android capture helper JAR is unavailable at %s: %w", c.helperJar, err)
 	} else if info.IsDir() {
-		return nil, nil, fmt.Errorf("Android capture helper JAR path is a directory: %s", c.helperJar)
+		return nil, nil, nil, fmt.Errorf("Android capture helper JAR path is a directory: %s", c.helperJar)
 	}
 
 	if display.Width <= 0 || display.Height <= 0 || display.LayerStack < 0 {
-		return nil, nil, fmt.Errorf("invalid persisted Android display configuration %dx%d (layer stack %d)", display.Width, display.Height, display.LayerStack)
+		return nil, nil, nil, fmt.Errorf("invalid persisted Android display configuration %dx%d (layer stack %d)", display.Width, display.Height, display.LayerStack)
 	}
 	if err := c.stopCaptureHelpers(ctx, serial); err != nil {
-		return nil, nil, fmt.Errorf("stop stale Android capture helper: %w", err)
+		return nil, nil, nil, fmt.Errorf("stop stale Android capture helper: %w", err)
 	}
 	outputWidth, outputHeight, err := fitSize(display.Width, display.Height, maxSize, maxSize)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	remotePath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".jar"
 	diagnosticsPath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".log"
+	controlSocketName := "mirrhub-control-" + sessionID
 	pushOutput, err := commandContext(ctx, c.path, "-s", serial, "push", c.helperJar, remotePath).CombinedOutput()
 	if err != nil {
-		return nil, nil, fmt.Errorf("push Android capture helper: %w: %s", err, strings.TrimSpace(string(pushOutput)))
+		return nil, nil, nil, fmt.Errorf("push Android capture helper: %w: %s", err, strings.TrimSpace(string(pushOutput)))
 	}
+	forwardOutput, err := commandContext(ctx, c.path, "-s", serial, "forward", "tcp:0", "localabstract:"+controlSocketName).CombinedOutput()
+	if err != nil {
+		_, _ = commandContext(context.Background(), c.path, "-s", serial, "shell", "rm", "-f", remotePath).CombinedOutput()
+		return nil, nil, nil, fmt.Errorf("create Android control forward: %w: %s", err, strings.TrimSpace(string(forwardOutput)))
+	}
+	localControlPort, err := strconv.Atoi(strings.TrimSpace(string(forwardOutput)))
+	if err != nil || localControlPort <= 0 || localControlPort > 65535 {
+		return nil, nil, nil, fmt.Errorf("ADB returned invalid local control port %q", strings.TrimSpace(string(forwardOutput)))
+	}
+	localControlEndpoint := fmt.Sprintf("tcp:%d", localControlPort)
 	cleanup := func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
+		_, _ = commandContext(cleanupCtx, c.path, "-s", serial, "forward", "--remove", localControlEndpoint).CombinedOutput()
 		output, cleanupErr := commandContext(cleanupCtx, c.path, "-s", serial, "shell", "rm", "-f", remotePath, diagnosticsPath).CombinedOutput()
 		if cleanupErr != nil {
 			fmt.Printf("mirrhub: could not remove capture helper from device %s: %v: %s\n", serial, cleanupErr, strings.TrimSpace(string(output)))
@@ -301,11 +313,30 @@ func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, dis
 		fmt.Sprint(display.Width), fmt.Sprint(display.Height), fmt.Sprint(display.LayerStack),
 		fmt.Sprint(outputWidth), fmt.Sprint(outputHeight), fmt.Sprint(bitrate), fmt.Sprint(maxFPS),
 		strconv.FormatBool(audioEnabled),
+		controlSocketName,
 		"2>" + diagnosticsPath,
 	}, " ")
 	args := []string{"-s", serial, "exec-out", "sh", "-c", remoteCommand}
 	cmd := commandContext(ctx, c.path, args...)
-	return cmd, cleanup, nil
+	connectControl := func(connectCtx context.Context) (net.Conn, error) {
+		waitCtx, cancel := context.WithTimeout(connectCtx, 8*time.Second)
+		defer cancel()
+		endpoint := net.JoinHostPort("127.0.0.1", strconv.Itoa(localControlPort))
+		var lastErr error
+		for {
+			connection, dialErr := (&net.Dialer{Timeout: 250 * time.Millisecond}).DialContext(waitCtx, "tcp", endpoint)
+			if dialErr == nil {
+				return connection, nil
+			}
+			lastErr = dialErr
+			select {
+			case <-waitCtx.Done():
+				return nil, fmt.Errorf("connect Android control channel: %w (last error: %v)", waitCtx.Err(), lastErr)
+			case <-time.After(50 * time.Millisecond):
+			}
+		}
+	}
+	return cmd, connectControl, cleanup, nil
 }
 
 // CaptureDiagnostics returns stderr written by the Android capture helper.

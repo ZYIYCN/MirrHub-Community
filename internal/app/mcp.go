@@ -1114,20 +1114,13 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 		helperCancel()
 		return err
 	}
-	cmd, cleanup, err := s.cfg.ADB.StartCapture(helperCtx, current.serial, current.id, display, quality.MaxSize, quality.Bitrate, quality.MaxFPS, false)
+	cmd, connectControl, cleanup, err := s.cfg.ADB.StartCapture(helperCtx, current.serial, current.id, display, quality.MaxSize, quality.Bitrate, quality.MaxFPS, false)
 	if err != nil {
 		helperCancel()
-		return err
-	}
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		helperCancel()
-		cleanup()
 		return err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		_ = stdin.Close()
 		helperCancel()
 		cleanup()
 		return err
@@ -1135,8 +1128,17 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 	var localStderr bytes.Buffer
 	cmd.Stderr = &localStderr
 	if err := cmd.Start(); err != nil {
-		_ = stdin.Close()
 		helperCancel()
+		cleanup()
+		return err
+	}
+	controlWriter, err := connectControl(helperCtx)
+	if err != nil {
+		helperCancel()
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		_ = cmd.Wait()
 		cleanup()
 		return err
 	}
@@ -1145,13 +1147,13 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 	if current.source != nil {
 		current.mu.Unlock()
 		helperCancel()
-		_ = stdin.Close()
+		_ = controlWriter.Close()
 		_ = cmd.Wait()
 		cleanup()
 		return nil
 	}
 	current.helperCancel = helperCancel
-	current.writer = stdin
+	current.writer = controlWriter
 	current.helperClosed = helperClosed
 	current.mu.Unlock()
 	go func() {
@@ -1177,7 +1179,7 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 			return nil
 		})
 		_ = cmd.Wait()
-		_ = stdin.Close()
+		_ = controlWriter.Close()
 		diagnostics := strings.TrimSpace(strings.Join([]string{
 			s.cfg.ADB.CaptureDiagnostics(context.Background(), current.serial, current.id),
 			strings.TrimSpace(localStderr.String()),

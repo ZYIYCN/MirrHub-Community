@@ -3,6 +3,7 @@ package com.mirrhub.capture;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -48,7 +49,7 @@ final class Control implements Runnable {
     private static final int AXIS_VSCROLL = 9;
     private static final int AXIS_HSCROLL = 10;
 
-    private final DataInputStream input = new DataInputStream(System.in);
+    private final DataInputStream input;
     private final FileOutputStream output;
     private final Object context;
     private final int width;
@@ -61,10 +62,11 @@ final class Control implements Runnable {
     private int nextAndroidPointerId;
     private Thread captureThread;
 
-    Control(Object context, int width, int height, FileOutputStream output) {
+    Control(Object context, int width, int height, InputStream input, FileOutputStream output) {
         this.context = context;
         this.width = width;
         this.height = height;
+        this.input = new DataInputStream(input);
         this.output = output;
     }
 

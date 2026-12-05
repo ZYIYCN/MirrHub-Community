@@ -469,7 +469,7 @@ func (s *Service) streamSource(source *captureSource) {
 		if s.cfg.Logger != nil {
 			s.cfg.Logger.Printf("capture %s for device %s starting MirrHub Android capture helper (max-size=%d, bitrate=%d, max-fps=%d)", source.id, source.serial, quality.MaxSize, quality.Bitrate, quality.MaxFPS)
 		}
-		cmd, cleanupCapture, err := s.cfg.ADB.StartCapture(source.ctx, source.serial, source.id, source.displaySnapshot(), quality.MaxSize, quality.Bitrate, quality.MaxFPS, quality.AudioEnabled)
+		cmd, connectControl, cleanupCapture, err := s.cfg.ADB.StartCapture(source.ctx, source.serial, source.id, source.displaySnapshot(), quality.MaxSize, quality.Bitrate, quality.MaxFPS, quality.AudioEnabled)
 		if err != nil {
 			s.failCapture(source, err)
 			return
@@ -483,15 +483,8 @@ func (s *Service) streamSource(source *captureSource) {
 		}
 		var captureStderr bytes.Buffer
 		cmd.Stderr = &captureStderr
-		stdin, err := cmd.StdinPipe()
-		if err != nil {
-			cleanup()
-			s.failCapture(source, fmt.Errorf("could not open Android capture helper control pipe: %w", err))
-			return
-		}
 		stdout, err := cmd.StdoutPipe()
 		if err != nil {
-			_ = stdin.Close()
 			cleanup()
 			s.failCapture(source, err)
 			return
@@ -506,13 +499,22 @@ func (s *Service) streamSource(source *captureSource) {
 		}
 		source.processMu.Unlock()
 		if err != nil {
-			_ = stdin.Close()
 			cleanup()
 			s.failCapture(source, fmt.Errorf("could not start Android capture helper: %w", err))
 			return
 		}
+		controlWriter, err := connectControl(source.ctx)
+		if err != nil {
+			if cmd.Process != nil {
+				_ = cmd.Process.Kill()
+			}
+			_ = cmd.Wait()
+			cleanup()
+			s.failCapture(source, err)
+			return
+		}
 		var orientationRestart atomic.Bool
-		source.setControlWriter(stdin)
+		source.setControlWriter(controlWriter)
 		source.broadcastAudioMode(quality.AudioEnabled)
 		s.attachAISessionToCapture(source)
 		streamErr := video.ReadEncodedFrames(stdout, func(frame video.EncodedFrame) error {
@@ -558,7 +560,7 @@ func (s *Service) streamSource(source *captureSource) {
 			return nil
 		})
 		if streamErr != nil {
-			_ = stdin.Close()
+			_ = controlWriter.Close()
 			if cmd.Process != nil {
 				_ = cmd.Process.Kill()
 			}
@@ -569,8 +571,8 @@ func (s *Service) streamSource(source *captureSource) {
 			source.process = nil
 		}
 		source.processMu.Unlock()
-		source.clearControlWriter(stdin)
-		_ = stdin.Close()
+		source.clearControlWriter(controlWriter)
+		_ = controlWriter.Close()
 		remoteDiagnostics := s.cfg.ADB.CaptureDiagnostics(context.Background(), source.serial, source.id)
 		localDiagnostics := strings.TrimSpace(captureStderr.String())
 		diagnostics := strings.TrimSpace(strings.Join([]string{remoteDiagnostics, localDiagnostics}, "\n"))
