@@ -38,14 +38,32 @@ jobs:
             cmd/mirrhub-manager/go.sum
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Install Inno Setup
         shell: pwsh
-        run: choco install innosetup --version=6.7.3 --yes --no-progress
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '6.7.4'
+          $installer = Join-Path $env:RUNNER_TEMP "innosetup-$version.exe"
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-$version.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Pyrsys B\.V\.') {
+            throw "Inno Setup installer signature validation failed: $($signature.Status)"
+          }
+
+          $process = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Inno Setup installer failed with exit code $($process.ExitCode)" }
+
+          $compilerDirectory = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6'
+          $compiler = Join-Path $compilerDirectory 'ISCC.exe'
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not installed at $compiler" }
+          Add-Content -Path $env:GITHUB_PATH -Value $compilerDirectory
 
       - name: Build Windows application bundle
         shell: pwsh
