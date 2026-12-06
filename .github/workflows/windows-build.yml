@@ -1,0 +1,142 @@
+name: Build Windows applications
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Publish multi-architecture image]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build windows-${{ matrix.arch }}
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            cmd/mirrhub-manager/go.sum
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.7.3 --yes --no-progress
+
+      - name: Build Windows application bundle
+        shell: pwsh
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || 'manual' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:GOOS = 'windows'
+          $env:GOARCH = $env:TARGET_ARCH
+          $env:CGO_ENABLED = '0'
+
+          $work = Join-Path $env:RUNNER_TEMP 'mirrhub-windows-build'
+          $package = Join-Path $work 'MirrHub'
+          $classes = Join-Path $work 'classes'
+          $dex = Join-Path $work 'dex'
+          New-Item -ItemType Directory -Force -Path $package,$classes,$dex | Out-Null
+
+          go build -trimpath -ldflags='-H=windowsgui -s -w' -o (Join-Path $package 'mirrhub-server.exe') ./cmd/mirrhub
+          if ($LASTEXITCODE -ne 0) { throw 'MirrHub server build failed' }
+          Push-Location cmd/mirrhub-manager
+          go build -trimpath -ldflags='-H=windowsgui -s -w' -o (Join-Path $package 'mirrhub.exe') .
+          if ($LASTEXITCODE -ne 0) { throw 'MirrHub manager build failed' }
+          Pop-Location
+
+          $platformToolsZip = Join-Path $work 'platform-tools.zip'
+          Invoke-WebRequest 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile $platformToolsZip
+          Expand-Archive -LiteralPath $platformToolsZip -DestinationPath $work -Force
+          $platformTools = Join-Path $work 'platform-tools'
+          Copy-Item (Join-Path $platformTools 'adb.exe') $package
+          Copy-Item (Join-Path $platformTools 'AdbWinApi.dll') $package
+          Copy-Item (Join-Path $platformTools 'AdbWinUsbApi.dll') $package
+          Get-ChildItem $platformTools -File | Where-Object { $_.Name -match '^(LICENSE|NOTICE)' } | Copy-Item -Destination $package
+
+          $javaSources = @(Get-ChildItem android/capture -Filter '*.java' | ForEach-Object FullName)
+          & javac --release 8 -encoding UTF-8 -d $classes @javaSources
+          if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
+          $helperClasses = Join-Path $work 'capture-classes.jar'
+          & jar cf $helperClasses -C $classes .
+          if ($LASTEXITCODE -ne 0) { throw 'jar failed while packaging capture classes' }
+          $r8Version = '9.5.34'
+          $r8Jar = Join-Path $work 'r8.jar'
+          Invoke-WebRequest "https://dl.google.com/dl/android/maven2/com/android/tools/r8/$r8Version/r8-$r8Version.jar" -OutFile $r8Jar
+          & java -cp $r8Jar com.android.tools.r8.D8 --min-api 21 --output $dex $helperClasses
+          if ($LASTEXITCODE -ne 0) { throw 'D8 failed' }
+          & jar cf (Join-Path $package 'capture.jar') -C $dex classes.dex
+          if ($LASTEXITCODE -ne 0) { throw 'jar failed while packaging capture helper' }
+
+          Copy-Item LICENSE,THIRD_PARTY_NOTICES.md,cmd/mirrhub-manager/mirrhub.ico $package
+          @'
+          MirrHub for Windows (portable)
+
+          1. Extract this folder to a permanent location.
+          2. Run mirrhub.exe. It starts mirrhub-server.exe and embeds the management page in its window.
+          3. Closing the window hides MirrHub in the Windows notification area. Right-click its icon to reopen the window or fully exit both programs.
+          4. Enable “Windows 登录时自动启动” to launch MirrHub in the notification area at user logon.
+          5. On first launch, allow MirrHub through the Windows network access prompt so WebRTC can receive the phone stream.
+
+          The embedded page is available locally at http://localhost:17890/.
+          USB debugging requires the Android USB driver for your phone and RSA authorization on the phone.
+          Microsoft Edge WebView2 Runtime is required by the desktop manager.
+          User settings and ADB pairing keys are stored under %LOCALAPPDATA%\MirrHub.
+
+          A separate setup.exe installer is also available for this architecture.
+          '@ | Set-Content -Encoding UTF8 (Join-Path $package 'README-Windows.txt')
+
+          $archive = "mirrhub-$($env:RELEASE_TAG)-windows-$($env:TARGET_ARCH).zip"
+          Compress-Archive -Path (Join-Path $package '*') -DestinationPath $archive -Force
+          "PACKAGE_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $installer = "mirrhub-$($env:RELEASE_TAG)-windows-$($env:TARGET_ARCH)-setup.exe"
+          $installArchitecture = if ($env:TARGET_ARCH -eq 'arm64') { 'arm64' } else { 'x64compatible' }
+          iscc.exe "/DProductVersion=$($env:RELEASE_TAG)" "/DTargetArch=$($env:TARGET_ARCH)" "/DInstallArchitecture=$installArchitecture" "/DPayloadDir=$package" "/DOutputDir=$((Get-Location).Path)" "/O$((Get-Location).Path)" "/Fmirrhub-$($env:RELEASE_TAG)-windows-$($env:TARGET_ARCH)-setup" windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed' }
+          "INSTALLER_ARCHIVE=$installer" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload downloadable Windows application
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirrhub-windows-${{ matrix.arch }}
+          path: |
+            mirrhub-manual-windows-${{ matrix.arch }}.zip
+            mirrhub-manual-windows-${{ matrix.arch }}-setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach Windows application to release
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
+        shell: pwsh
+        run: gh release upload $env:RELEASE_TAG $env:PACKAGE_ARCHIVE $env:INSTALLER_ARCHIVE --repo $env:GITHUB_REPOSITORY --clobber

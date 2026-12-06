@@ -2,6 +2,7 @@ package com.mirrhub.capture;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -67,8 +68,8 @@ public final class Main {
                 inspectPlatform();
                 return;
             }
-            if (args.length != 8) {
-                throw new IllegalArgumentException("expected source width, source height, layer stack, output width, output height, bitrate, max fps, audio enabled");
+            if (args.length != 9) {
+                throw new IllegalArgumentException("expected source width, source height, layer stack, output width, output height, bitrate, max fps, audio enabled, control socket name");
             }
             int sourceWidth = positive(args[0], "source width");
             int sourceHeight = positive(args[1], "source height");
@@ -78,8 +79,13 @@ public final class Main {
             int bitrate = positive(args[5], "bitrate");
             int maxFps = nonNegative(args[6], "max fps");
             boolean audioEnabled = Boolean.parseBoolean(args[7]);
+            String controlSocketName = args[8];
+            if (!controlSocketName.matches("[A-Za-z0-9._-]{1,96}")) {
+                throw new IllegalArgumentException("invalid control socket name");
+            }
             Class.forName("android.os.Looper").getMethod("prepare").invoke(null);
-            capture(sourceWidth, sourceHeight, layerStack, outputWidth, outputHeight, bitrate, maxFps, audioEnabled);
+            capture(sourceWidth, sourceHeight, layerStack, outputWidth, outputHeight, bitrate, maxFps,
+                    audioEnabled, controlSocketName);
         } catch (Throwable error) {
             System.err.println(TAG + ": capture failed: " + error);
             error.printStackTrace(System.err);
@@ -144,20 +150,33 @@ public final class Main {
     }
 
     private static void capture(int sourceWidth, int sourceHeight, int layerStack,
-            int outputWidth, int outputHeight, int bitrate, int maxFps, boolean audioEnabled) throws Exception {
+            int outputWidth, int outputHeight, int bitrate, int maxFps, boolean audioEnabled,
+            String controlSocketName) throws Exception {
         Object codec = null;
         Object inputSurface = null;
         Object displayToken = null;
         Object virtualDisplay = null;
         DisplayWatcher displayWatcher = null;
         Object audioRecorder = null;
+        Object controlServer = null;
+        Object controlSocket = null;
         Thread audioThread = null;
         java.util.concurrent.atomic.AtomicBoolean audioRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
         boolean codecStarted = false;
         FileOutputStream videoOutput = new FileOutputStream(FileDescriptor.out);
         try {
             Object context = getShellContext();
-            new Control(context, sourceWidth, sourceHeight, videoOutput).start(Thread.currentThread());
+            Class<?> localServerSocketClass = Class.forName("android.net.LocalServerSocket");
+            controlServer = localServerSocketClass.getConstructor(String.class).newInstance(controlSocketName);
+            System.err.println(TAG + ": waiting for control channel " + controlSocketName);
+            System.err.flush();
+            controlSocket = localServerSocketClass.getMethod("accept").invoke(controlServer);
+            InputStream controlInput = (InputStream) controlSocket.getClass().getMethod("getInputStream")
+                    .invoke(controlSocket);
+            java.io.OutputStream controlOutput = (java.io.OutputStream) controlSocket.getClass()
+                    .getMethod("getOutputStream").invoke(controlSocket);
+            new Control(context, sourceWidth, sourceHeight, controlInput, controlOutput, videoOutput)
+                    .start(Thread.currentThread());
             Class<?> codecClass = Class.forName("android.media.MediaCodec");
             Class<?> formatClass = Class.forName("android.media.MediaFormat");
             Class<?> surfaceClass = Class.forName("android.view.Surface");
@@ -241,6 +260,20 @@ public final class Main {
             drain(codecClass, codec, videoOutput);
         } finally {
             audioRunning.set(false);
+            if (controlSocket != null) {
+                try {
+                    controlSocket.getClass().getMethod("close").invoke(controlSocket);
+                } catch (Throwable ignored) {
+                    // Capture teardown continues if the control peer already closed.
+                }
+            }
+            if (controlServer != null) {
+                try {
+                    controlServer.getClass().getMethod("close").invoke(controlServer);
+                } catch (Throwable ignored) {
+                    // The local socket is removed with the helper process.
+                }
+            }
             if (audioRecorder != null) {
                 try {
                     audioRecorder.getClass().getMethod("stop").invoke(audioRecorder);

@@ -469,7 +469,7 @@ func (s *Service) streamSource(source *captureSource) {
 		if s.cfg.Logger != nil {
 			s.cfg.Logger.Printf("capture %s for device %s starting MirrHub Android capture helper (max-size=%d, bitrate=%d, max-fps=%d)", source.id, source.serial, quality.MaxSize, quality.Bitrate, quality.MaxFPS)
 		}
-		cmd, cleanupCapture, err := s.cfg.ADB.StartCapture(source.ctx, source.serial, source.id, source.displaySnapshot(), quality.MaxSize, quality.Bitrate, quality.MaxFPS, quality.AudioEnabled)
+		cmd, connectControl, cleanupCapture, err := s.cfg.ADB.StartCapture(source.ctx, source.serial, source.id, source.displaySnapshot(), quality.MaxSize, quality.Bitrate, quality.MaxFPS, quality.AudioEnabled)
 		if err != nil {
 			s.failCapture(source, err)
 			return
@@ -483,15 +483,8 @@ func (s *Service) streamSource(source *captureSource) {
 		}
 		var captureStderr bytes.Buffer
 		cmd.Stderr = &captureStderr
-		stdin, err := cmd.StdinPipe()
-		if err != nil {
-			cleanup()
-			s.failCapture(source, fmt.Errorf("could not open Android capture helper control pipe: %w", err))
-			return
-		}
 		stdout, err := cmd.StdoutPipe()
 		if err != nil {
-			_ = stdin.Close()
 			cleanup()
 			s.failCapture(source, err)
 			return
@@ -506,13 +499,31 @@ func (s *Service) streamSource(source *captureSource) {
 		}
 		source.processMu.Unlock()
 		if err != nil {
-			_ = stdin.Close()
 			cleanup()
 			s.failCapture(source, fmt.Errorf("could not start Android capture helper: %w", err))
 			return
 		}
+		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("capture %s for device %s helper process started; waiting for Android control channel", source.id, source.serial)
+		}
+		controlWriter, err := connectControl(source.ctx)
+		if err != nil {
+			if s.cfg.Logger != nil {
+				s.cfg.Logger.Printf("capture %s for device %s control channel connection failed: %v", source.id, source.serial, err)
+			}
+			if cmd.Process != nil {
+				_ = cmd.Process.Kill()
+			}
+			_ = cmd.Wait()
+			cleanup()
+			s.failCapture(source, err)
+			return
+		}
+		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("capture %s for device %s Android control channel connected", source.id, source.serial)
+		}
 		var orientationRestart atomic.Bool
-		source.setControlWriter(stdin)
+		source.setControlWriter(controlWriter)
 		source.broadcastAudioMode(quality.AudioEnabled)
 		s.attachAISessionToCapture(source)
 		streamErr := video.ReadEncodedFrames(stdout, func(frame video.EncodedFrame) error {
@@ -558,7 +569,7 @@ func (s *Service) streamSource(source *captureSource) {
 			return nil
 		})
 		if streamErr != nil {
-			_ = stdin.Close()
+			_ = controlWriter.Close()
 			if cmd.Process != nil {
 				_ = cmd.Process.Kill()
 			}
@@ -569,11 +580,14 @@ func (s *Service) streamSource(source *captureSource) {
 			source.process = nil
 		}
 		source.processMu.Unlock()
-		source.clearControlWriter(stdin)
-		_ = stdin.Close()
+		source.clearControlWriter(controlWriter)
+		_ = controlWriter.Close()
+		remoteDiagnostics := s.cfg.ADB.CaptureDiagnostics(context.Background(), source.serial, source.id)
+		localDiagnostics := strings.TrimSpace(captureStderr.String())
+		diagnostics := strings.TrimSpace(strings.Join([]string{remoteDiagnostics, localDiagnostics}, "\n"))
 		cleanup()
-		if s.cfg.Logger != nil && captureStderr.Len() > 0 {
-			s.cfg.Logger.Printf("capture %s Android capture helper diagnostics:\n%s", source.id, strings.TrimSpace(captureStderr.String()))
+		if s.cfg.Logger != nil && diagnostics != "" {
+			s.cfg.Logger.Printf("capture %s Android capture helper diagnostics:\n%s", source.id, diagnostics)
 		}
 		if source.ctx.Err() != nil {
 			return
@@ -591,8 +605,8 @@ func (s *Service) streamSource(source *captureSource) {
 			continue
 		}
 		if streamErr != nil && !errors.Is(streamErr, context.Canceled) {
-			if details := strings.TrimSpace(captureStderr.String()); details != "" {
-				streamErr = fmt.Errorf("%w; Android capture helper stderr: %s", streamErr, details)
+			if diagnostics != "" {
+				streamErr = fmt.Errorf("%w; Android capture helper stderr: %s", streamErr, diagnostics)
 			}
 			s.failCapture(source, fmt.Errorf("could not read Android H.264 stream: %w", streamErr))
 			return
@@ -603,8 +617,8 @@ func (s *Service) streamSource(source *captureSource) {
 			} else {
 				waitErr = fmt.Errorf("Android capture helper exited before producing a video frame: %w", waitErr)
 			}
-			if details := strings.TrimSpace(captureStderr.String()); details != "" {
-				waitErr = fmt.Errorf("%w; capture helper stderr: %s", waitErr, details)
+			if diagnostics != "" {
+				waitErr = fmt.Errorf("%w; capture helper stderr: %s", waitErr, diagnostics)
 			}
 			s.failCapture(source, fmt.Errorf("Android capture helper failed: %w", waitErr))
 			return

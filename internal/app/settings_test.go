@@ -155,6 +155,56 @@ func TestSettingsStoreClampsLegacyConcurrency(t *testing.T) {
 	}
 }
 
+func TestSettingsStorePersistsBasicSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	store, err := NewSettingsStore(path, DeviceSettings{Bitrate: 8_000_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := store.BasicSettings(); got != (BasicSettings{
+		MaxConcurrentSessions: 12,
+		LayoutMode:            LayoutModeScroll,
+		ScreenScale:           MaxScreenScale,
+		ControlMode:           ControlModeMain,
+	}) {
+		t.Fatalf("default basic settings = %#v", got)
+	}
+	want := BasicSettings{
+		MaxConcurrentSessions: 8,
+		LayoutMode:            LayoutModeTile,
+		ScreenScale:           72,
+		ControlMode:           ControlModeAll,
+	}
+	if err := store.PutBasicSettings(want); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := NewSettingsStore(path, DeviceSettings{Bitrate: 8_000_000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reloaded.BasicSettings(); got != want {
+		t.Fatalf("reloaded basic settings = %#v, want %#v", got, want)
+	}
+}
+
+func TestValidateBasicSettings(t *testing.T) {
+	valid := BasicSettings{MaxConcurrentSessions: 4, LayoutMode: LayoutModeTile, ScreenScale: 50, ControlMode: ControlModeAll}
+	if err := validateBasicSettings(valid); err != nil {
+		t.Fatalf("valid basic settings rejected: %v", err)
+	}
+	invalid := []BasicSettings{
+		{MaxConcurrentSessions: 0, LayoutMode: LayoutModeScroll, ScreenScale: 100, ControlMode: ControlModeMain},
+		{MaxConcurrentSessions: 4, LayoutMode: "grid", ScreenScale: 100, ControlMode: ControlModeMain},
+		{MaxConcurrentSessions: 4, LayoutMode: LayoutModeScroll, ScreenScale: 49, ControlMode: ControlModeMain},
+		{MaxConcurrentSessions: 4, LayoutMode: LayoutModeScroll, ScreenScale: 100, ControlMode: "none"},
+	}
+	for _, settings := range invalid {
+		if err := validateBasicSettings(settings); err == nil {
+			t.Errorf("validateBasicSettings(%#v) unexpectedly succeeded", settings)
+		}
+	}
+}
+
 func TestFallbackFrameTicks(t *testing.T) {
 	tests := []struct {
 		fps  int

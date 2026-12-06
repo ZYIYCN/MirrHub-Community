@@ -53,6 +53,7 @@ type Service struct {
 	lastConnectCheck time.Time
 	deviceInventory  []adb.Device
 	inventoryReady   bool
+	inventoryUpdated time.Time
 	deviceStatuses   map[string]cachedDeviceStatus
 	sessions         map[string]*session
 	captures         map[string]*captureSource
@@ -60,6 +61,7 @@ type Service struct {
 	screens          map[string]screenSnapshot
 	artifacts        map[string]artifact
 	approvals        map[string]pendingApproval
+	pointerNamespace uint32
 	closed           bool
 	monitorCancel    context.CancelFunc
 }
@@ -89,6 +91,7 @@ type session struct {
 	controlMu   sync.Mutex
 	controlData *webrtc.DataChannel
 	audioData   *webrtc.DataChannel
+	pointerNS   uint32
 }
 
 type sessionRequest struct {
@@ -163,6 +166,8 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/devices/{serial}", s.deleteDevice)
 	mux.HandleFunc("GET /api/settings/concurrency", s.getConcurrencySettings)
 	mux.HandleFunc("PUT /api/settings/concurrency", s.putConcurrencySettings)
+	mux.HandleFunc("GET /api/settings/basic", s.getBasicSettings)
+	mux.HandleFunc("PUT /api/settings/basic", s.putBasicSettings)
 	mux.HandleFunc("GET /api/settings/language", s.getLanguageSettings)
 	mux.HandleFunc("PUT /api/settings/language", s.putLanguageSettings)
 	mux.HandleFunc("GET /api/devices/{serial}/status", s.deviceStatus)
@@ -459,6 +464,26 @@ func (s *Service) putConcurrencySettings(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, map[string]int{"maxConcurrentSessions": request.MaxConcurrentSessions})
 }
 
+func (s *Service) getBasicSettings(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.settings.BasicSettings())
+}
+
+func (s *Service) putBasicSettings(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 2048)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	var request BasicSettings
+	if err := decoder.Decode(&request); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid basic settings"})
+		return
+	}
+	if err := s.settings.PutBasicSettings(request); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.settings.BasicSettings())
+}
+
 func (s *Service) getLanguageSettings(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"language": s.settings.Language()})
 }
@@ -612,7 +637,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 			if current == nil || !message.IsString {
 				return
 			}
-			encoded, encodeErr := encodeControlMessage(message.Data)
+			encoded, encodeErr := encodeControlMessageForSession(message.Data, current)
 			if encodeErr != nil {
 				current.sendControlStatus("error", encodeErr.Error())
 				return
@@ -672,6 +697,8 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "WebRTC viewer capacity changed; retry"})
 		return
 	}
+	s.pointerNamespace = s.pointerNamespace%((1<<20)-1) + 1
+	current.pointerNS = s.pointerNamespace
 	source = s.captures[request.Serial]
 	if source == nil {
 		if len(s.captures) >= s.settings.MaxConcurrentSessions() {

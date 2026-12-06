@@ -5,6 +5,101 @@ import {initializeI18n, getLanguage, setLanguage} from './i18n.js';
 
 await initializeI18n();
 
+function initializeStarfield() {
+  const canvas = document.querySelector('#starfield-canvas');
+  const context = canvas?.getContext('2d', {alpha: true});
+  if (!canvas || !context) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let width = 0;
+  let height = 0;
+  let stars = [];
+  let animationFrame = 0;
+  let previousTime = performance.now();
+
+  function createStar() {
+    const depth = .35 + Math.random() * .65;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (3 + Math.random() * 11) * depth;
+    return {
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: .35 + Math.random() * 1.15 * depth,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      opacity: .3 + Math.random() * .62,
+      phase: Math.random() * Math.PI * 2,
+      twinkle: .55 + Math.random() * 1.7,
+      color: Math.random() < .28 ? '157,201,255' : '232,242,255',
+      glow: Math.random() < .14
+    };
+  }
+
+  function resizeStarfield() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const starCount = Math.max(70, Math.min(220, Math.round(width * height / 8500)));
+    stars = Array.from({length: starCount}, createStar);
+    drawStarfield(performance.now(), false);
+  }
+
+  function drawStarfield(time, advance = true) {
+    const delta = Math.min((time - previousTime) / 1000, .05);
+    previousTime = time;
+    context.clearRect(0, 0, width, height);
+
+    for (const star of stars) {
+      if (advance && !reduceMotion.matches) {
+        star.x += star.vx * delta;
+        star.y += star.vy * delta;
+        star.phase += star.twinkle * delta;
+        if (star.x < -4) star.x = width + 4;
+        else if (star.x > width + 4) star.x = -4;
+        if (star.y < -4) star.y = height + 4;
+        else if (star.y > height + 4) star.y = -4;
+      }
+      const opacity = star.opacity * (.64 + Math.sin(star.phase) * .36);
+      if (star.glow) {
+        context.beginPath();
+        context.fillStyle = `rgba(${star.color},${opacity * .16})`;
+        context.arc(star.x, star.y, star.radius * 4.2, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.beginPath();
+      context.fillStyle = `rgba(${star.color},${opacity})`;
+      context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function animateStarfield(time) {
+    drawStarfield(time);
+    animationFrame = requestAnimationFrame(animateStarfield);
+  }
+
+  function updateAnimation() {
+    cancelAnimationFrame(animationFrame);
+    previousTime = performance.now();
+    if (reduceMotion.matches || document.hidden) {
+      drawStarfield(previousTime, false);
+      return;
+    }
+    animationFrame = requestAnimationFrame(animateStarfield);
+  }
+
+  window.addEventListener('resize', resizeStarfield);
+  document.addEventListener('visibilitychange', updateAnimation);
+  reduceMotion.addEventListener('change', updateAnimation);
+  resizeStarfield();
+  updateAnimation();
+}
+
+initializeStarfield();
+
 const galleryViewport = document.querySelector('#gallery-viewport');
 const galleryRoot = document.querySelector('#gallery-root');
 const galleryEmpty = document.querySelector('#gallery-empty');
@@ -24,11 +119,14 @@ const deviceSettingsDialog = document.querySelector('#device-settings-dialog');
 const fullscreenButton = document.querySelector('#fullscreen-button');
 const fullscreenDialog = document.querySelector('#device-fullscreen-dialog');
 const fullscreenPreviewHost = document.querySelector('#fullscreen-preview-host');
+const fullscreenControls = document.querySelector('.fullscreen-device-controls');
+const fullscreenControlsToggle = document.querySelector('#fullscreen-controls-toggle');
 const mobileMoreButton = document.querySelector('#mobile-more-button');
 const mobileMoreDialog = document.querySelector('#mobile-more-dialog');
 const mobileStatusHost = document.querySelector('#mobile-status-host');
 const mobileSystemCommand = document.querySelector('#mobile-system-command');
 let fullscreenCardState = null;
+let fullscreenControlsTimer = 0;
 const addDeviceDialog = document.querySelector('#add-device-dialog');
 const addDeviceForm = document.querySelector('#add-device-form');
 const addDeviceError = document.querySelector('#add-device-error');
@@ -47,22 +145,17 @@ const resolutionNode = document.querySelector('#stream-resolution');
 const maxSizeInput = document.querySelector('#setting-max-size');
 const bitrateInput = document.querySelector('#setting-bitrate');
 const maxFpsInput = document.querySelector('#setting-max-fps');
-maxFpsInput.closest('.settings-fields').insertAdjacentHTML('afterend', '<label class="audio-forward-toggle"><input id="setting-audio-enabled" type="checkbox"><span data-audio-label>传输音频流到浏览器</span></label><p class="audio-forward-note" data-audio-note>开启后，支持的 Android 播放声音会改由浏览器输出；关闭后声音继续从手机播放。浏览器可能要求点击页面后才开始播放声音。</p>');
+maxFpsInput.closest('.settings-section').classList.add('stream-quality-section');
+maxFpsInput.closest('.settings-fields').insertAdjacentHTML('afterend', '<label class="audio-forward-toggle"><input id="setting-audio-enabled" type="checkbox"><span data-audio-label>传输音频流到浏览器</span></label>');
 const deviceAudioInput = document.querySelector('#setting-audio-enabled');
 function updateAudioSettingLanguage() {
   const english = getLanguage() === 'en';
   document.querySelector('[data-audio-label]').textContent = english ? 'Stream audio to browser' : '传输音频流到浏览器';
-  document.querySelector('[data-audio-note]').textContent = english
-    ? 'When enabled, supported Android playback is output by the browser. When disabled, sound stays on the phone. Your browser may require a click before playing audio.'
-    : '开启后，支持的 Android 播放声音会改由浏览器输出；关闭后声音继续从手机播放。浏览器可能要求点击页面后才开始播放声音。';
   document.querySelector('#save-settings-button').textContent = english ? 'Save settings' : '保存设置';
 }
 const saveSettingsButton = document.querySelector('#save-settings-button');
 updateAudioSettingLanguage();
 const settingsStatus = document.querySelector('#settings-status');
-const maxConcurrentInput = document.querySelector('#setting-max-concurrent');
-const saveConcurrencyButton = document.querySelector('#save-concurrency-button');
-const concurrencyStatus = document.querySelector('#concurrency-status');
 const toastRegion = document.querySelector('#toast-region');
 let toastTimer = 0;
 const systemCommand = document.querySelector('#system-command');
@@ -124,6 +217,15 @@ let carouselStartOffset = 0;
 let carouselDragOffset = 0;
 let carouselMoved = false;
 let carouselAnimationFrame = 0;
+let basicSettings = {
+  maxConcurrentSessions: 12,
+  layoutMode: 'scroll',
+  screenScale: 100,
+  controlMode: 'primary'
+};
+let basicSettingsSaveTimer = 0;
+let basicSettingsRevision = 0;
+let basicSettingsSaveQueue = Promise.resolve();
 
 function initializeCarouselShellRenderer() {
   try {
@@ -190,6 +292,10 @@ function initializeCarouselShellRenderer() {
 carouselWebGLRenderer = initializeCarouselShellRenderer();
 carouselRenderer.domElement.className = 'css3d-renderer';
 galleryRoot.appendChild(carouselRenderer.domElement);
+const tileGrid = document.createElement('div');
+tileGrid.className = 'device-tile-grid';
+tileGrid.hidden = true;
+galleryRoot.appendChild(tileGrid);
 
 const deviceShellFaceMaterial = new THREE.MeshPhysicalMaterial({
   color: 0x101722,
@@ -262,6 +368,7 @@ function updateDeviceShell(object, cardWidth, cardHeight) {
 }
 
 function renderCarouselScene() {
+  if (basicSettings.layoutMode === 'tile') return;
   if (carouselWebGLRenderer) carouselWebGLRenderer.render(carouselScene, carouselCamera);
   carouselRenderer.render(carouselScene, carouselCamera);
 }
@@ -270,7 +377,17 @@ document.querySelector('#email-settings-host').append(emailForm);
 document.querySelector('.email-recipient-heading span')?.remove();
 document.querySelector('#email-form > .dialog-note')?.remove();
 document.querySelector('.device-settings-sections').insertAdjacentHTML('afterbegin', '<section class="settings-section device-config-section"><h3>设备配置</h3><div class="settings-fields"><label class="wide">设备 IP 地址<input id="setting-device-ip" type="text" inputmode="url" placeholder="10.0.0.116"></label><label>连接端口<input id="setting-connect-port" type="number" min="1" max="65535" inputmode="numeric" placeholder="43559"></label><label>配对端口<input id="setting-pairing-port" type="number" min="1" max="65535" inputmode="numeric" placeholder="37123"></label></div><div class="settings-actions"><span id="device-config-status" class="settings-status">选择设备</span><button type="button" id="re-pair-device-button" class="command-button">保存并重新配对</button></div></section>');
+const legacyConcurrencyInput = document.querySelector('#setting-max-concurrent');
+const legacyConcurrencyValue = legacyConcurrencyInput?.value || '12';
+legacyConcurrencyInput?.closest('.settings-section')?.remove();
 document.querySelector('.device-danger-section').insertAdjacentHTML('beforebegin', '<section class="settings-section language-settings-section"><h3>语言设置</h3><div class="settings-fields settings-fields-single"><label>界面语言<select id="setting-language"><option value="zh-CN">中文</option><option value="en">English</option></select></label></div><div class="settings-actions"><span id="language-settings-status" class="settings-status">已保存</span></div></section>');
+document.querySelector('.language-settings-section').insertAdjacentHTML('beforebegin', `<section class="settings-section basic-settings-section"><h3>基础设置</h3><div class="basic-settings-fields"><label>投屏并发<div class="setting-with-unit"><input id="setting-max-concurrent" type="number" min="1" max="64" step="1" value="${legacyConcurrencyValue}" inputmode="numeric"><span>台</span></div></label><label>布局设置<select id="setting-layout-mode"><option value="scroll">滚动布局</option><option value="tile">平铺布局</option></select></label><label>屏幕尺寸<div class="screen-size-setting"><input id="setting-screen-scale" type="range" min="50" max="100" step="1" value="100"><output id="setting-screen-scale-value" for="setting-screen-scale">100%</output></div></label><label>操控模式<select id="setting-control-mode"><option value="primary">仅主屏可操控</option><option value="all">所有屏幕均可操控</option></select></label></div><div class="basic-settings-feedback"><span id="basic-settings-status" class="settings-status">读取中</span></div></section>`);
+const maxConcurrentInput = document.querySelector('#setting-max-concurrent');
+const layoutModeInput = document.querySelector('#setting-layout-mode');
+const screenScaleInput = document.querySelector('#setting-screen-scale');
+const screenScaleValue = document.querySelector('#setting-screen-scale-value');
+const controlModeInput = document.querySelector('#setting-control-mode');
+const basicSettingsStatus = document.querySelector('#basic-settings-status');
 document.querySelector('#setting-language').value = getLanguage();
 document.querySelector('#setting-language').addEventListener('change', async event => {
   const status = document.querySelector('#language-settings-status');
@@ -364,10 +481,7 @@ function updateVideoLayout(session) {
     session.videoResolution = `${width} × ${height}`;
     session.videoAspectRatio = width / height;
     if (active === session) resolutionNode.textContent = session.videoResolution;
-    requestAnimationFrame(() => {
-      layoutCarousel();
-      updateFullscreenPreviewLayout();
-    });
+    scheduleResponsiveLayout();
   }
 }
 
@@ -417,8 +531,24 @@ function showToast(message, state = '') {
   }, state === 'error' ? 4000 : 2400);
 }
 
+function canControlSession(session) {
+  if (!session) return false;
+  if (basicSettings.controlMode === 'all') return true;
+  if (basicSettings.layoutMode === 'tile') return fullscreenCardState?.device?.serial === session.serial;
+  return active === session;
+}
+
+function updateSessionControlStates() {
+  for (const session of sessions.values()) {
+    const enabled = canControlSession(session);
+    session.viewer?.classList.toggle('control-ready', enabled && session.controlReady);
+    session.viewer?.classList.toggle('control-locked', !enabled);
+    session.viewer?.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+  }
+}
+
 function setControlStatus(message, state = '') {
-  active?.viewer?.classList.toggle('control-ready', state === 'ready');
+  updateSessionControlStates();
   showToast(message, state);
 }
 
@@ -441,7 +571,7 @@ function requireWebRTC() {
 }
 
 function showInputPermissionHelp(session, message) {
-  if (!/INJECT_EVENTS|Injecting input events requires/i.test(message || '')
+  if (!/INJECT_EVENTS|Injecting input events requires|Android rejected touch event/i.test(message || '')
       || inputPermissionPrompted.has(session.serial)) return;
   inputPermissionPrompted.add(session.serial);
   if (!inputPermissionDialog.open) inputPermissionDialog.showModal();
@@ -472,13 +602,27 @@ function pressAndroidKey(keycode, metaState = 0, session = active) {
 
 function pointerPosition(event, session = active) {
   const rect = session.video.getBoundingClientRect();
-  const displayX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  const displayY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-  if (session.video.closest('.device-card.phone-rotate-video')) {
-    // The mobile card rotates the landscape frame 90 degrees clockwise.
-    return {x: displayY, y: 1 - displayX};
+  if (!rect.width || !rect.height) return {x:0, y:0};
+  let displayX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  let displayY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  if (session.video.closest('.phone-rotate-video')) {
+    // Undo the CSS rotation before accounting for object-fit cropping.
+    [displayX, displayY] = [displayY, 1 - displayX];
   }
-  return {x: displayX, y: displayY};
+  const boxWidth = session.video.clientWidth;
+  const boxHeight = session.video.clientHeight;
+  const sourceWidth = session.video.videoWidth;
+  const sourceHeight = session.video.videoHeight;
+  if (!boxWidth || !boxHeight || !sourceWidth || !sourceHeight) return {x:displayX, y:displayY};
+  const scale = Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight);
+  const renderedWidth = sourceWidth * scale;
+  const renderedHeight = sourceHeight * scale;
+  const offsetX = (renderedWidth - boxWidth) / 2;
+  const offsetY = (renderedHeight - boxHeight) / 2;
+  return {
+    x: Math.max(0, Math.min(1, (displayX * boxWidth + offsetX) / renderedWidth)),
+    y: Math.max(0, Math.min(1, (displayY * boxHeight + offsetY) / renderedHeight))
+  };
 }
 
 function sendPointer(event, action, session = active) {
@@ -500,10 +644,10 @@ function androidMetaState(event) {
   return state;
 }
 
-async function pasteBrowserClipboard() {
+async function pasteBrowserClipboard(session = active) {
   try {
     const text = await navigator.clipboard.readText();
-    sendControl({type: 'set-clipboard', text, paste: true});
+    sendControl({type: 'set-clipboard', text, paste: true}, false, session);
     setControlStatus('已粘贴到手机', 'ready');
   } catch (error) {
     setControlStatus('浏览器剪贴板不可用', 'error');
@@ -518,10 +662,12 @@ function setupControlChannel(session) {
   };
   channel.onclose = () => {
     session.controlReady = false;
+    updateSessionControlStates();
     if (active === session) setControlStatus('控制通道已关闭', 'error');
   };
   channel.onerror = error => {
     session.controlReady = false;
+    updateSessionControlStates();
     if (active === session) setControlStatus('控制通道异常', 'error');
     logError('WebRTC 控制通道异常', {serial: session.serial}, error);
   };
@@ -530,6 +676,7 @@ function setupControlChannel(session) {
     try { message = JSON.parse(event.data); } catch (_) { return; }
     if (message.type === 'ready') {
       session.controlReady = true;
+      updateSessionControlStates();
       if (active === session) setControlStatus('可操作', 'ready');
     } else if (message.type === 'audio-mode') {
       session.audioEnabled = message.message === 'enabled';
@@ -550,13 +697,13 @@ function setupControlChannel(session) {
       if (active === session) setControlStatus(`音频流不可用：${detail}`, 'error');
       logError('Android 音频流采集失败', {serial: session.serial, message: detail});
     } else if (message.type === 'clipboard') {
-      if (active === session) {
+      if (canControlSession(session)) {
         const text = message.text || '';
         try { await navigator.clipboard.writeText(text); } catch (_) {}
         setControlStatus('已读取手机剪贴板', 'ready');
       }
     } else if (message.type === 'error') {
-      if (active === session) setControlStatus(message.message || '操作失败', 'error');
+      if (canControlSession(session)) setControlStatus(message.message || '操作失败', 'error');
       logError('手机控制操作失败', {serial: session.serial, message: message.message});
       showInputPermissionHelp(session, message.message);
     }
@@ -699,47 +846,103 @@ async function saveDeviceSettings() {
   }
 }
 
-function setConcurrencyStatus(message, failed = false) {
-  concurrencyStatus.textContent = message;
-  concurrencyStatus.classList.toggle('error', failed);
+function setBasicSettingsStatus(message, failed = false) {
+  basicSettingsStatus.textContent = message;
+  basicSettingsStatus.classList.toggle('error', failed);
 }
 
-async function loadConcurrencyLimit() {
+function updateBasicSettingsForm(settings) {
+  maxConcurrentInput.value = String(settings.maxConcurrentSessions);
+  layoutModeInput.value = settings.layoutMode;
+  screenScaleInput.value = String(settings.screenScale);
+  screenScaleValue.value = `${settings.screenScale}%`;
+  screenScaleValue.textContent = `${settings.screenScale}%`;
+  controlModeInput.value = settings.controlMode;
+}
+
+function readBasicSettingsForm() {
+  const maxConcurrentSessions = Number(maxConcurrentInput.value);
+  const screenScale = Number(screenScaleInput.value);
+  if (!Number.isInteger(maxConcurrentSessions) || maxConcurrentSessions < 1 || maxConcurrentSessions > 64) {
+    throw new Error('请输入 1–64');
+  }
+  if (!Number.isInteger(screenScale) || screenScale < 50 || screenScale > 100) {
+    throw new Error('屏幕尺寸范围 50%–100%');
+  }
+  return {
+    maxConcurrentSessions,
+    layoutMode: layoutModeInput.value === 'tile' ? 'tile' : 'scroll',
+    screenScale,
+    controlMode: controlModeInput.value === 'all' ? 'all' : 'primary'
+  };
+}
+
+function applyBasicSettings(settings) {
+  basicSettings = {...settings};
+  document.documentElement.classList.toggle('tile-layout', settings.layoutMode === 'tile');
+  screenScaleValue.value = `${settings.screenScale}%`;
+  screenScaleValue.textContent = `${settings.screenScale}%`;
+  galleryViewport.setAttribute('aria-label', settings.layoutMode === 'tile'
+    ? '设备卡片平铺布局'
+    : '设备卡片，可左右拖动或滚动鼠标滚轮切换');
+  updateSessionControlStates();
+  scheduleResponsiveLayout();
+}
+
+async function loadBasicSettings() {
   try {
-    const response = await fetch('/api/settings/concurrency', {cache: 'no-store'});
+    const response = await fetch('/api/settings/basic', {cache: 'no-store'});
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || '无法读取并发限制');
-    maxConcurrentInput.value = String(payload.maxConcurrentSessions);
-    setConcurrencyStatus('已同步');
+    if (!response.ok) throw new Error(payload.error || '无法读取基础设置');
+    const settings = {
+      maxConcurrentSessions: Number(payload.maxConcurrentSessions),
+      layoutMode: payload.layoutMode === 'tile' ? 'tile' : 'scroll',
+      screenScale: Number(payload.screenScale),
+      controlMode: payload.controlMode === 'all' ? 'all' : 'primary'
+    };
+    updateBasicSettingsForm(settings);
+    applyBasicSettings(settings);
+    setBasicSettingsStatus('已同步');
   } catch (error) {
-    setConcurrencyStatus(error.message, true);
+    updateBasicSettingsForm(basicSettings);
+    applyBasicSettings(basicSettings);
+    setBasicSettingsStatus(error.message, true);
   }
 }
 
-async function saveConcurrencyLimit() {
-  const limit = Number(maxConcurrentInput.value);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 64) {
-    setConcurrencyStatus('请输入 1–64', true);
-    maxConcurrentInput.focus();
-    return;
-  }
-  saveConcurrencyButton.disabled = true;
-  setConcurrencyStatus('保存中');
+async function persistBasicSettings(settings, revision) {
   try {
-    const response = await fetch('/api/settings/concurrency', {
+    const response = await fetch('/api/settings/basic', {
       method: 'PUT',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({maxConcurrentSessions: limit})
+      body: JSON.stringify(settings)
     });
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || '无法保存并发限制');
-    maxConcurrentInput.value = String(payload.maxConcurrentSessions);
-    setConcurrencyStatus('已保存');
+    if (!response.ok) throw new Error(payload.error || '无法保存基础设置');
+    if (revision !== basicSettingsRevision) return;
+    updateBasicSettingsForm(payload);
+    applyBasicSettings(payload);
+    setBasicSettingsStatus('已保存');
   } catch (error) {
-    setConcurrencyStatus(error.message, true);
-  } finally {
-    saveConcurrencyButton.disabled = false;
+    if (revision === basicSettingsRevision) setBasicSettingsStatus(error.message, true);
   }
+}
+
+function scheduleBasicSettingsSave() {
+  let settings;
+  try {
+    settings = readBasicSettingsForm();
+  } catch (error) {
+    setBasicSettingsStatus(error.message, true);
+    return;
+  }
+  applyBasicSettings(settings);
+  clearTimeout(basicSettingsSaveTimer);
+  const revision = ++basicSettingsRevision;
+  setBasicSettingsStatus('正在保存…');
+  basicSettingsSaveTimer = window.setTimeout(() => {
+    basicSettingsSaveQueue = basicSettingsSaveQueue.then(() => persistBasicSettings(settings, revision));
+  }, 320);
 }
 
 function phoneIcon() {
@@ -791,7 +994,9 @@ async function refreshDevices() {
 }
 
 function renderDevices() {
-  if (fullscreenCardState) closeDeviceFullscreen();
+  const fullscreenSnapshot = fullscreenCardState
+    ? {state: fullscreenCardState, identity: fullscreenCardState.device?.serial || fullscreenCardState.device?.endpoint || fullscreenCardState.device?.pairingEndpoint || ''}
+    : null;
   const previous = carouselObjects;
   carouselObjects = [];
   for (const object of previous) {
@@ -808,6 +1013,7 @@ function renderDevices() {
     deviceDock.classList.add('empty-dock');
     currentName.textContent = '未选择设备';
     renderCarouselScene();
+    if (fullscreenSnapshot) closeDeviceFullscreen();
     return;
   }
   deviceDock.classList.remove('empty-dock');
@@ -885,28 +1091,77 @@ function renderDevices() {
     deviceDock.classList.add('empty-dock');
     currentName.textContent = '未配对设备';
   }
+  if (fullscreenSnapshot) {
+    const fullscreenIndex = knownDevices.findIndex(device =>
+      device.serial === fullscreenSnapshot.identity
+      || device.endpoint === fullscreenSnapshot.identity
+      || device.pairingEndpoint === fullscreenSnapshot.identity
+    );
+    const object = carouselObjects[fullscreenIndex];
+    const preview = object?.element.querySelector('.card-preview');
+    if (preview) {
+      const placeholder = document.createComment('device-card-preview');
+      const parent = preview.parentNode;
+      parent.insertBefore(placeholder, preview);
+      fullscreenSnapshot.state.preview.remove();
+      fullscreenCardState = {
+        preview,
+        placeholder,
+        parent,
+        device: knownDevices[fullscreenIndex],
+        index: fullscreenIndex
+      };
+      preview.classList.add('fullscreen-preview');
+      fullscreenPreviewHost.append(preview);
+      updateFullscreenPreviewLayout();
+    } else {
+      closeDeviceFullscreen();
+    }
+  }
   layoutCarousel();
+  updateSessionControlStates();
 }
 
-function openDeviceFullscreen() {
-  const object = carouselObjects[centerIndex];
+function openDeviceFullscreen(index = centerIndex) {
+  if (index !== centerIndex && knownDevices[index]) commitCenter(index, false);
+  const object = carouselObjects[index];
   if (!object || fullscreenCardState || !fullscreenDialog || !fullscreenPreviewHost) return;
   const preview = object.element.querySelector('.card-preview');
   if (!preview) return;
   const placeholder = document.createComment('device-card-preview');
   const parent = preview.parentNode;
   parent.insertBefore(placeholder, preview);
-  fullscreenCardState = {preview, placeholder, parent, device: knownDevices[centerIndex], index: centerIndex};
+  fullscreenCardState = {preview, placeholder, parent, device: knownDevices[index], index};
+  hideFullscreenControls();
   preview.classList.add('fullscreen-preview');
+  updateSessionControlStates();
   updateFullscreenPreviewLayout();
   fullscreenPreviewHost.append(preview);
-  document.querySelector('#fullscreen-device-name').textContent = object.element.querySelector('.card-name')?.textContent || 'Android 设备';
-  document.querySelector('#fullscreen-device-address').textContent = object.element.querySelector('.card-address')?.textContent || '';
-  document.querySelector('#fullscreen-device-state').textContent = object.element.querySelector('.card-state')?.textContent || '';
   fullscreenDialog.showModal();
-  if (typeof fullscreenDialog.requestFullscreen === 'function') {
-    fullscreenDialog.requestFullscreen().catch(() => {});
+  if (typeof fullscreenPreviewHost.requestFullscreen === 'function') {
+    fullscreenPreviewHost.requestFullscreen({navigationUI: 'hide'}).catch(error => {
+      logError('浏览器拒绝进入原生全屏', {fullscreenEnabled: document.fullscreenEnabled}, error);
+      showToast('当前浏览器禁止网页全屏，请允许全屏或使用 F11', 'error');
+    });
   }
+}
+
+function hideFullscreenControls() {
+  clearTimeout(fullscreenControlsTimer);
+  fullscreenControlsTimer = 0;
+  fullscreenControls.classList.remove('visible');
+  fullscreenControlsToggle.classList.remove('hidden-control');
+}
+
+function scheduleFullscreenControlsHide() {
+  clearTimeout(fullscreenControlsTimer);
+  fullscreenControlsTimer = window.setTimeout(hideFullscreenControls, 3000);
+}
+
+function showFullscreenControls() {
+  fullscreenControls.classList.add('visible');
+  fullscreenControlsToggle.classList.add('hidden-control');
+  scheduleFullscreenControlsHide();
 }
 
 function restoreDeviceFullscreenPreview() {
@@ -914,11 +1169,14 @@ function restoreDeviceFullscreenPreview() {
   const {preview, placeholder, parent} = fullscreenCardState;
   preview.classList.remove('fullscreen-preview', 'phone-rotate-video');
   preview.style.removeProperty('--fullscreen-aspect');
+  preview.style.removeProperty('--fullscreen-width');
+  preview.style.removeProperty('--fullscreen-height');
   preview.style.removeProperty('--fullscreen-video-width');
   preview.style.removeProperty('--fullscreen-video-height');
   if (placeholder.parentNode) placeholder.replaceWith(preview);
   else parent.append(preview);
   fullscreenCardState = null;
+  updateSessionControlStates();
   requestAnimationFrame(layoutCarousel);
 }
 
@@ -933,7 +1191,13 @@ function updateFullscreenPreviewLayout() {
   const videoAspectRatio = session?.videoAspectRatio || 1080 / 2400;
   const rotateLandscapeVideo = isPhoneLayout() && videoAspectRatio > 1;
   const displayAspectRatio = rotateLandscapeVideo ? 1 / videoAspectRatio : videoAspectRatio;
+  const viewportWidth = fullscreenDialog?.clientWidth || window.innerWidth;
+  const viewportHeight = fullscreenDialog?.clientHeight || window.innerHeight;
+  const fittedWidth = Math.min(viewportWidth, viewportHeight * displayAspectRatio);
+  const fittedHeight = Math.min(viewportHeight, viewportWidth / displayAspectRatio);
   preview.style.setProperty('--fullscreen-aspect', String(displayAspectRatio));
+  preview.style.setProperty('--fullscreen-width', `${Math.round(fittedWidth)}px`);
+  preview.style.setProperty('--fullscreen-height', `${Math.round(fittedHeight)}px`);
   preview.classList.toggle('phone-rotate-video', rotateLandscapeVideo);
   if (!rotateLandscapeVideo) {
     preview.style.removeProperty('--fullscreen-video-width');
@@ -947,15 +1211,15 @@ function updateFullscreenPreviewLayout() {
 }
 
 function closeDeviceFullscreen() {
+  hideFullscreenControls();
   restoreDeviceFullscreenPreview();
   if (fullscreenDialog?.open) fullscreenDialog.close();
-  if (document.fullscreenElement === fullscreenDialog) {
+  if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
 }
 
-function layoutCarousel() {
-  if (!carouselObjects.length) { renderCarouselScene(); return; }
+function currentGalleryMetrics() {
   const width = galleryViewport.clientWidth;
   const height = galleryViewport.clientHeight;
   const phoneLayout = isPhoneLayout();
@@ -964,10 +1228,90 @@ function layoutCarousel() {
     ? height
     : Math.max(0, Math.min(height, deviceDock.getBoundingClientRect().top - galleryBounds.top));
   const availableHeight = Math.max(180, dockTop);
-  const compactLayout = phoneLayout;
   const tabletLayout = width <= 1050;
-  const preferredHeight = height * (compactLayout ? 0.58 : tabletLayout ? 0.66 : 0.7);
-  const cardHeight = Math.round(Math.max(180, Math.min(preferredHeight, availableHeight * (compactLayout ? 0.84 : 0.9))));
+  const preferredHeight = height * (phoneLayout ? 0.58 : tabletLayout ? 0.66 : 0.7);
+  const maximumCardHeight = Math.max(180, Math.min(preferredHeight, availableHeight * (phoneLayout ? 0.84 : 0.9)));
+  const cardHeight = Math.round(maximumCardHeight * basicSettings.screenScale / 100);
+  return {width, height, phoneLayout, dockTop, cardHeight};
+}
+
+function cardDisplaySize(object, cardHeight, phoneLayout) {
+  const session = sessions.get(object.userData.card.serial);
+  const videoAspectRatio = session?.videoAspectRatio || 1080 / 2400;
+  const rotateLandscapeVideo = phoneLayout && videoAspectRatio > 1;
+  const aspectRatio = rotateLandscapeVideo ? 1 / videoAspectRatio : videoAspectRatio;
+  const cardWidth = Math.max(phoneLayout ? 72 : 120, cardHeight * aspectRatio);
+  return {cardWidth, rotateLandscapeVideo};
+}
+
+function carouselSpacingMetrics(width) {
+  const screenScale = basicSettings.screenScale / 100;
+  const baseGap = Math.max(32, width * 0.025);
+  const baseMinimumSpacing = Math.min(width < 640 ? 290 : 400, Math.max(230, width * 0.3));
+  return {
+    gap: Math.max(16, baseGap * screenScale),
+    minimumSpacing: Math.max(115, baseMinimumSpacing * screenScale)
+  };
+}
+
+function layoutTileGrid({width, phoneLayout, cardHeight}) {
+  carouselRenderer.domElement.style.display = 'none';
+  if (carouselWebGLRenderer) carouselWebGLRenderer.domElement.style.display = 'none';
+  tileGrid.hidden = false;
+  tileGrid.replaceChildren();
+  const gap = width <= 640 ? 16 : Math.max(20, Math.min(34, width * 0.024));
+  const sidePadding = width <= 640 ? 14 : Math.max(24, width * 0.035);
+  const usableWidth = Math.max(1, width - sidePadding * 2);
+  for (const [index, object] of carouselObjects.entries()) {
+    const {cardWidth: naturalCardWidth, rotateLandscapeVideo} = cardDisplaySize(object, cardHeight, phoneLayout);
+    const fitScale = Math.min(1, usableWidth / naturalCardWidth);
+    const fittedCardHeight = Math.round(cardHeight * fitScale);
+    const cardWidth = Math.round(naturalCardWidth * fitScale);
+    object.element.style.height = `${fittedCardHeight}px`;
+    object.element.style.width = `${cardWidth}px`;
+    object.element.style.setProperty('--phone-video-width', `${fittedCardHeight}px`);
+    object.element.style.setProperty('--phone-video-height', `${cardWidth}px`);
+    object.element.style.setProperty('--tile-play-size', `${Math.round(Math.max(42, Math.min(90, fittedCardHeight * 0.15)))}px`);
+    object.element.style.setProperty('--tile-play-offset', `-${Math.round(Math.max(10, Math.min(32, fittedCardHeight * 0.052)))}px`);
+    object.element.classList.toggle('phone-rotate-video', rotateLandscapeVideo);
+    object.element.classList.toggle('center-card', index === centerIndex);
+    object.element.style.pointerEvents = 'auto';
+    object.element.style.boxShadow = '';
+    const tileItem = document.createElement('div');
+    tileItem.className = 'device-tile-item';
+    tileItem.style.width = `${cardWidth}px`;
+    tileItem.style.setProperty('--tile-control-height', `${Math.round(Math.max(34, Math.min(52, fittedCardHeight * 0.09)))}px`);
+    const controls = document.createElement('div');
+    controls.className = 'tile-device-controls';
+    controls.setAttribute('aria-label', `${object.element.querySelector('.card-name')?.textContent || '设备'} 操作`);
+    controls.innerHTML = `<button type="button" data-tile-keycode="4" title="返回" aria-label="返回">${iconMarkup('back')}</button><button type="button" data-tile-keycode="3" title="主页" aria-label="主页">${iconMarkup('home')}</button><button type="button" data-tile-keycode="187" title="最近任务" aria-label="最近任务">${iconMarkup('recents')}</button><button type="button" data-tile-keycode="26" title="电源键" aria-label="电源键">${iconMarkup('power')}</button><button type="button" data-tile-fullscreen title="全屏显示此设备" aria-label="全屏显示此设备">${iconMarkup('fullscreen')}</button>`;
+    controls.querySelectorAll('[data-tile-keycode]').forEach(button => button.addEventListener('click', event => {
+      event.stopPropagation();
+      pressAndroidKey(Number(button.dataset.tileKeycode), 0, sessions.get(object.userData.card.serial));
+    }));
+    controls.querySelector('[data-tile-fullscreen]').addEventListener('click', event => {
+      event.stopPropagation();
+      openDeviceFullscreen(index);
+    });
+    tileItem.append(object.element, controls);
+    tileGrid.append(tileItem);
+  }
+  tileGrid.style.setProperty('--tile-gap', `${gap}px`);
+  tileGrid.style.setProperty('--tile-side-padding', `${sidePadding}px`);
+  tileGrid.style.setProperty('--tile-bottom-padding', `${deviceDock.getBoundingClientRect().height + gap + 20}px`);
+}
+
+function layoutCarousel() {
+  if (!carouselObjects.length) { renderCarouselScene(); return; }
+  const {width, height, phoneLayout, dockTop, cardHeight} = currentGalleryMetrics();
+  if (basicSettings.layoutMode === 'tile') {
+    layoutTileGrid({width, height, phoneLayout, dockTop, cardHeight});
+    return;
+  }
+  tileGrid.hidden = true;
+  tileGrid.replaceChildren();
+  carouselRenderer.domElement.style.display = '';
+  if (carouselWebGLRenderer) carouselWebGLRenderer.domElement.style.display = '';
   const verticalOffset = (height - dockTop) / 2;
   carouselRenderer.setSize(width, height);
   carouselWebGLRenderer?.setSize(width, height, false);
@@ -981,11 +1325,7 @@ function layoutCarousel() {
     const magnitude = Math.abs(offset);
     const scale = carouselScale(magnitude);
     const angle = carouselAngle(offset);
-    const session = sessions.get(object.userData.card.serial);
-    const videoAspectRatio = session?.videoAspectRatio || 1080 / 2400;
-    const rotateLandscapeVideo = phoneLayout && videoAspectRatio > 1;
-    const aspectRatio = rotateLandscapeVideo ? 1 / videoAspectRatio : videoAspectRatio;
-    const cardWidth = Math.max(phoneLayout ? 72 : 120, cardHeight * aspectRatio);
+    const {cardWidth, rotateLandscapeVideo} = cardDisplaySize(object, cardHeight, phoneLayout);
     object.element.style.height = `${cardHeight}px`;
     object.element.style.width = `${Math.round(cardWidth)}px`;
     object.element.style.setProperty('--phone-video-width', `${cardHeight}px`);
@@ -1000,8 +1340,7 @@ function layoutCarousel() {
     const projectedFactor = Math.max(0.72, Math.abs(Math.cos(angle)));
     return {offset, magnitude, scale, halfWidth: cardWidth * scale * projectedFactor / 2};
   });
-  const gap = Math.max(32, width * 0.025);
-  const minimumSpacing = Math.min(width < 640 ? 290 : 400, Math.max(230, width * 0.3));
+  const {gap, minimumSpacing} = carouselSpacingMetrics(width);
   const spacings = metrics.slice(0, -1).map((metric, index) => Math.max(minimumSpacing, metric.halfWidth + metrics[index + 1].halfWidth + gap));
   const anchor = Math.min(metrics.length - 1, Math.floor(continuousCenter));
   const nextAnchor = Math.min(metrics.length - 1, anchor + 1);
@@ -1021,11 +1360,27 @@ function layoutCarousel() {
     // At the center rotation is exactly zero; every card turns continuously
     // with the drag and side cards face inward toward the center.
     object.position.set(rawPositions[index] - interpolatedCenter, verticalOffset, -magnitude * 48);
-    object.element.style.boxShadow = `0 ${18 + 6 * shadowProgress}px ${48 + 14 * shadowProgress}px rgba(0,0,0,${0.28 + 0.08 * shadowProgress})`;
+    object.element.style.boxShadow = [
+      `0 ${26 + 10 * shadowProgress}px ${68 + 28 * shadowProgress}px rgba(0,0,0,${0.52 + 0.1 * shadowProgress})`,
+      `0 0 ${28 + 24 * shadowProgress}px rgba(83,141,230,${0.08 + 0.1 * shadowProgress})`,
+      'inset 0 1px 0 rgba(255,255,255,.2)',
+      'inset 1px 0 0 rgba(255,255,255,.06)'
+    ].join(',');
     object.element.classList.toggle('center-card', index === centerIndex);
     object.element.style.pointerEvents = magnitude <= 2 ? 'auto' : 'none';
   });
   renderCarouselScene();
+}
+
+let responsiveLayoutScheduled = false;
+function scheduleResponsiveLayout() {
+  if (responsiveLayoutScheduled) return;
+  responsiveLayoutScheduled = true;
+  requestAnimationFrame(() => {
+    responsiveLayoutScheduled = false;
+    layoutCarousel();
+    updateFullscreenPreviewLayout();
+  });
 }
 
 function carouselAngle(offset) {
@@ -1044,9 +1399,8 @@ function carouselScale(magnitude) {
 
 function carouselSpread(width = galleryViewport.clientWidth) {
   const center = carouselObjects[centerIndex];
-  if (!center) return Math.max(230, width * 0.3);
-  const gap = Math.max(32, width * 0.025);
-  const minimumSpacing = Math.min(width < 640 ? 290 : 400, Math.max(230, width * 0.3));
+  const {gap, minimumSpacing} = carouselSpacingMetrics(width);
+  if (!center) return minimumSpacing;
   const centerHalf = center.element.offsetWidth / 2;
   const step = neighborIndex => {
     const neighbor = carouselObjects[neighborIndex];
@@ -1070,6 +1424,7 @@ function commitCenter(index, view = false) {
   carouselDragOffset = 0;
   centerKey = next.serial || next.endpoint || next.pairingEndpoint;
   active = sessions.get(next.serial) || null;
+  updateSessionControlStates();
   layoutCarousel();
   if (next.paired) {
     deviceDock.classList.remove('hidden', 'empty-dock');
@@ -1658,6 +2013,7 @@ async function connectPairedDevice(device, button) {
 function endpointLabel(endpoint='') { return endpoint.split(':')[0] || 'Android 设备'; }
 
 galleryViewport.addEventListener('pointerdown', event => {
+  if (basicSettings.layoutMode === 'tile') return;
   if (event.target.closest('button,input,select,.streaming-card')) {
     carouselMoved = false;
     return;
@@ -1699,6 +2055,7 @@ function finishCarouselDrag(event) {
 galleryViewport.addEventListener('pointerup', finishCarouselDrag);
 galleryViewport.addEventListener('pointercancel', finishCarouselDrag);
 galleryViewport.addEventListener('wheel', event => {
+  if (basicSettings.layoutMode === 'tile') return;
   if (event.altKey) return;
   const delta = event.shiftKey || Math.abs(event.deltaY) >= Math.abs(event.deltaX)
     ? event.deltaY
@@ -1712,6 +2069,7 @@ galleryViewport.addEventListener('wheel', event => {
 }, {capture:true, passive:false});
 
 galleryViewport.addEventListener('keydown', event => {
+  if (basicSettings.layoutMode === 'tile') return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   selectCenter(centerIndex + (event.key === 'ArrowRight' ? 1 : -1), false);
@@ -1748,7 +2106,7 @@ deviceSettingsButton.addEventListener('click', async () => {
   } else {
     setSettingsStatus('请先选择设备', true);
   }
-  await loadConcurrencyLimit();
+  await loadBasicSettings();
   try {
     await loadEmailSettings();
     document.querySelector('#email-error').textContent = '';
@@ -1883,7 +2241,7 @@ addDeviceConnectButton.addEventListener('click', async () => {
     addDeviceConnectButton.textContent = '已配对，连接并保存';
   }
 });
-window.addEventListener('resize', layoutCarousel);
+window.addEventListener('resize', scheduleResponsiveLayout);
 
 document.querySelectorAll('[data-intent]').forEach(button => button.addEventListener('click', () => openSystemIntent(button.dataset.intent)));
 document.querySelector('#files-open').addEventListener('click', () => { openFeatureDialog(fileDialog); loadPhoneFiles(''); });
@@ -2225,7 +2583,7 @@ async function stopViewer(serial = active?.serial) {
   }
   session.video.srcObject = null;
   session.viewer.remove();
-  activePointers.clear();
+  session.activePointers?.clear();
   if (!active) {
     setControlStatus('控制通道已关闭');
     streamBadge.className = 'stream-badge';
@@ -2235,13 +2593,14 @@ async function stopViewer(serial = active?.serial) {
   renderDevices();
 }
 
-const activePointers = new Set();
-
 function setupSessionInput(session) {
   const stage = session.viewer;
+  const activePointers = new Set();
+  session.activePointers = activePointers;
   stage.addEventListener('pointerdown', event => {
     event.stopPropagation();
-    if (active !== session) {
+    if (!canControlSession(session)) {
+      if (basicSettings.layoutMode === 'tile') return;
       const index = knownDevices.findIndex(device => device.serial === session.serial);
       if (index >= 0) selectCenter(index, false);
       return;
@@ -2267,7 +2626,7 @@ function setupSessionInput(session) {
 
   stage.addEventListener('pointermove', event => {
     event.stopPropagation();
-    if (!activePointers.has(event.pointerId) || active !== session) return;
+    if (!activePointers.has(event.pointerId) || !canControlSession(session)) return;
     event.preventDefault();
     sendPointer(event, 2, session);
   });
@@ -2289,10 +2648,10 @@ function setupSessionInput(session) {
   });
   stage.addEventListener('wheel', event => {
     event.stopPropagation();
-    if (active !== session || !session.controlReady || !session.video.videoWidth) return;
+    if (!canControlSession(session) || !session.controlReady || !session.video.videoWidth) return;
     event.preventDefault();
     const position = pointerPosition(event, session);
-    const rotated = Boolean(session.video.closest('.device-card.phone-rotate-video'));
+    const rotated = Boolean(session.video.closest('.phone-rotate-video'));
     sendControl({
       type: 'scroll', x: position.x, y: position.y,
       hScroll: Math.max(-3, Math.min(3, -(rotated ? event.deltaY : event.deltaX) / 100)),
@@ -2300,10 +2659,10 @@ function setupSessionInput(session) {
     }, true, session);
   }, {passive: false});
   stage.addEventListener('keydown', event => {
-    if (active !== session || !session.controlReady) return;
+    if (!canControlSession(session) || !session.controlReady) return;
     if ((event.ctrlKey || event.metaKey) && event.code === 'KeyV') {
       event.preventDefault();
-      pasteBrowserClipboard();
+      pasteBrowserClipboard(session);
       return;
     }
     if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyC' || event.code === 'KeyX')) {
@@ -2318,7 +2677,7 @@ function setupSessionInput(session) {
   });
   stage.addEventListener('keyup', event => {
     const keycode = androidKeycodes[event.code];
-    if (active !== session || !session.controlReady || keycode === undefined) return;
+    if (!canControlSession(session) || !session.controlReady || keycode === undefined) return;
     event.preventDefault();
     sendControl({type: 'key', action: 1, keycode, repeat: 0, metaState: androidMetaState(event)}, false, session);
   });
@@ -2328,6 +2687,19 @@ function setupSessionInput(session) {
 document.querySelectorAll('[data-keycode]').forEach(button => button.addEventListener('click', () => {
   pressAndroidKey(Number(button.dataset.keycode));
 }));
+document.querySelectorAll('[data-fullscreen-keycode]').forEach(button => button.addEventListener('click', event => {
+  event.stopPropagation();
+  const session = sessions.get(fullscreenCardState?.device?.serial);
+  pressAndroidKey(Number(button.dataset.fullscreenKeycode), 0, session);
+  scheduleFullscreenControlsHide();
+}));
+fullscreenControlsToggle.addEventListener('click', event => {
+  event.stopPropagation();
+  showFullscreenControls();
+});
+for (const eventName of ['pointermove', 'pointerdown', 'keydown']) {
+  fullscreenControls.addEventListener(eventName, scheduleFullscreenControlsHide);
+}
 
 document.querySelector('#rotate-button').addEventListener('click', () => {
   const session = active;
@@ -2369,7 +2741,7 @@ document.querySelector('#screen-on-button').addEventListener('click', () => {
 });
 
 document.querySelector('#stop-button').addEventListener('click', () => stopViewer(active?.serial));
-fullscreenButton.addEventListener('click', openDeviceFullscreen);
+fullscreenButton.addEventListener('click', () => openDeviceFullscreen());
 document.querySelector('#fullscreen-close-button').addEventListener('click', closeDeviceFullscreen);
 fullscreenDialog.addEventListener('cancel', event => {
   event.preventDefault();
@@ -2377,30 +2749,35 @@ fullscreenDialog.addEventListener('cancel', event => {
 });
 fullscreenDialog.addEventListener('close', restoreDeviceFullscreenPreview);
 document.addEventListener('fullscreenchange', () => {
-  if (fullscreenCardState && fullscreenDialog.open && document.fullscreenElement !== fullscreenDialog) {
+  if (fullscreenCardState && fullscreenDialog.open && document.fullscreenElement !== fullscreenPreviewHost) {
     closeDeviceFullscreen();
+  } else {
+    updateFullscreenPreviewLayout();
   }
 });
 fullscreenPreviewHost.addEventListener('click', event => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   const state = fullscreenCardState;
   if (!action || !state) return;
-  closeDeviceFullscreen();
-  if (action === 'pair') openPairDialog(state.device);
-  else if (action === 'view') startViewerAfterWake(state.device.serial);
+  if (action === 'pair') {
+    closeDeviceFullscreen();
+    openPairDialog(state.device);
+  } else if (action === 'view') startViewerAfterWake(state.device.serial);
   else if (action === 'connect') connectPairedDevice(state.device, event.target.closest('[data-action="connect"]'));
 });
 saveSettingsButton.addEventListener('click', saveDeviceSettings);
 deviceAudioInput.addEventListener('change', () => {
   if (selectedSerial()) saveDeviceSettings();
 });
-saveConcurrencyButton.addEventListener('click', saveConcurrencyLimit);
-window.addEventListener('resize', () => {
-  for (const session of sessions.values()) updateVideoLayout(session);
-  updateFullscreenPreviewLayout();
+maxConcurrentInput.addEventListener('change', scheduleBasicSettingsSave);
+maxConcurrentInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') scheduleBasicSettingsSave();
 });
+layoutModeInput.addEventListener('change', scheduleBasicSettingsSave);
+screenScaleInput.addEventListener('input', scheduleBasicSettingsSave);
+controlModeInput.addEventListener('change', scheduleBasicSettingsSave);
 const dockResizeObserver = new ResizeObserver(() => {
-  if (carouselObjects.length) requestAnimationFrame(layoutCarousel);
+  if (carouselObjects.length) scheduleResponsiveLayout();
 });
 dockResizeObserver.observe(deviceDock);
 window.addEventListener('beforeunload', () => {
@@ -2412,5 +2789,5 @@ window.addEventListener('beforeunload', () => {
 logInfo('页面启动，浏览器能力诊断', browserDiagnostics());
 layoutCarousel();
 refreshDevices();
-loadConcurrencyLimit();
+loadBasicSettings();
 setInterval(refreshDevices, 2500);

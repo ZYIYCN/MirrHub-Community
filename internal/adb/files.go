@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path"
 	"sort"
 	"strconv"
@@ -98,7 +97,7 @@ func (c *Client) PullFile(ctx context.Context, serial, virtualPath string, dst i
 	localPath := local.Name()
 	_ = local.Close()
 	defer os.Remove(localPath)
-	if output, err := exec.CommandContext(ctx, c.path, "-s", serial, "pull", remote, localPath).CombinedOutput(); err != nil {
+	if output, err := commandContext(ctx, c.path, "-s", serial, "pull", remote, localPath).CombinedOutput(); err != nil {
 		return fmt.Errorf("ADB pull failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}
 	file, err := os.Open(localPath)
@@ -143,7 +142,7 @@ func (c *Client) PushFile(ctx context.Context, serial, virtualPath string, src i
 		return err
 	}
 	temporary += "-" + hex.EncodeToString(token[:])
-	if output, err := exec.CommandContext(ctx, c.path, "-s", serial, "push", localPath, temporary).CombinedOutput(); err != nil {
+	if output, err := commandContext(ctx, c.path, "-s", serial, "push", localPath, temporary).CombinedOutput(); err != nil {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_ = c.removeRemote(cleanupCtx, serial, temporary)
@@ -240,7 +239,7 @@ func (c *Client) Screenshot(ctx context.Context, serial string) ([]byte, error) 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	data, err := exec.CommandContext(ctx, c.path, "-s", serial, "exec-out", "screencap", "-p").Output()
+	data, err := commandContext(ctx, c.path, "-s", serial, "exec-out", "screencap", "-p").Output()
 	if err != nil {
 		return nil, fmt.Errorf("capture Android screenshot: %w", err)
 	}
@@ -372,7 +371,7 @@ func (c *Client) InstallAPK(ctx context.Context, serial string, src io.Reader, f
 	}
 	installCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	output, err := exec.CommandContext(installCtx, c.path, "-s", serial, "install", "-r", name).CombinedOutput()
+	output, err := commandContext(installCtx, c.path, "-s", serial, "install", "-r", name).CombinedOutput()
 	if installCtx.Err() == context.DeadlineExceeded {
 		return fmt.Errorf("安装等待超时；请在手机界面允许安装后重试")
 	}
@@ -449,7 +448,7 @@ func (c *Client) shell(ctx context.Context, serial string, args ...string) ([]by
 	for i, arg := range args {
 		quoted[i] = shellQuote(arg)
 	}
-	command := exec.CommandContext(ctx, c.path, "-s", serial, "shell", strings.Join(quoted, " "))
+	command := commandContext(ctx, c.path, "-s", serial, "shell", strings.Join(quoted, " "))
 	output, err := command.CombinedOutput()
 	if err != nil {
 		return nil, fmt.Errorf("ADB shell failed: %w: %s", err, strings.TrimSpace(string(output)))

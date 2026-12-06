@@ -61,6 +61,10 @@ type controlMessage struct {
 }
 
 func encodeControlMessage(data []byte) ([]byte, error) {
+	return encodeControlMessageForSession(data, nil)
+}
+
+func encodeControlMessageForSession(data []byte, current *session) ([]byte, error) {
 	if len(data) == 0 || len(data) > maxControlMessageSize {
 		return nil, errors.New("invalid control message size")
 	}
@@ -80,6 +84,12 @@ func encodeControlMessage(data []byte) ([]byte, error) {
 		if message.Action < 0 || message.Action > 3 || message.PointerID < 0 || message.PointerID > math.MaxInt32 {
 			return nil, errors.New("invalid touch event")
 		}
+		if current != nil {
+			if message.PointerID > 0x7ff {
+				return nil, errors.New("browser pointer ID is outside the supported range")
+			}
+			message.PointerID = (int64(current.pointerNS) << 11) | message.PointerID
+		}
 		if err := validateUnitPoint(message.X, message.Y); err != nil {
 			return nil, err
 		}
@@ -87,7 +97,13 @@ func encodeControlMessage(data []byte) ([]byte, error) {
 			return nil, errors.New("invalid touch pressure")
 		}
 		encoded.WriteByte(controlTouch)
-		encoded.WriteByte(byte(message.Action))
+		action := message.Action
+		if action == 3 {
+			// A browser pointercancel releases only that pointer. A global Android
+			// ACTION_CANCEL would also cancel touches from other WebRTC viewers.
+			action = 1
+		}
+		encoded.WriteByte(byte(action))
 		_ = binary.Write(&encoded, binary.BigEndian, message.PointerID)
 		writeFloat32(&encoded, message.X)
 		writeFloat32(&encoded, message.Y)

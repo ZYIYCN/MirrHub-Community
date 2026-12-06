@@ -23,7 +23,7 @@ The MirrHub server runs continuously and maintains device connections, letting y
 - View, stream, and control devices from a web browser.
 - Supports concurrent streams; the default server limit is 12 devices.
 - Device pairing, settings, and notification configuration are stored persistently.
-- Supports Linux amd64 and arm64. Windows Docker Desktop generally connects to phones through Android Wireless debugging.
+- Supports Linux Docker images for amd64 and arm64, plus native Windows applications for amd64 and arm64.
 
 ## How to use MirrHub
 
@@ -169,6 +169,20 @@ The overlay maps `/dev/bus/usb`, adds the device rule `c 189:* rwm`, and uses ho
 
 One Linux/NAS container can manage wired USB and wireless phones at the same time; a second MirrHub container is not required. Pair wireless phones using the preceding section.
 
+## Native Windows application
+
+The native Windows version uses the Windows network stack and USB ports directly, without Docker Desktop. It includes the MirrHub background service, ADB, the Android capture helper, and a desktop window with the management page embedded.
+
+1. Download the matching portable ZIP or `setup.exe` installer from [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases).
+2. Portable edition: extract the `windows-amd64` or `windows-arm64` ZIP to a permanent folder and run `mirrhub.exe`. The desktop program manages the `mirrhub-server.exe` background service in the same folder and embeds the management page in its window.
+3. Installer edition: run `mirrhub-<version>-windows-<architecture>-setup.exe` and follow the wizard. After installation, launch MirrHub from the Start menu or desktop shortcut, and uninstall it from Windows **Installed apps**.
+4. Check **Start the service automatically when I sign in to Windows** in the desktop program to launch MirrHub in the notification area at sign-in. Right-click the MirrHub tray icon to open the window or fully exit the desktop program and service. Closing the window hides it to the tray; choose **Exit MirrHub** to stop both processes.
+5. Enable USB debugging, connect the phone, and approve the USB debugging prompt on the phone. Windows may require the phone manufacturer's ADB USB driver. Wireless devices can also be scanned and paired in the embedded page.
+
+The background service listens on the local machine at `localhost:17890`. User settings and ADB pairing keys are stored under `%LOCALAPPDATA%\MirrHub`; uninstalling does not remove this user data. The desktop window requires Microsoft Edge WebView2 Runtime; install it if the app reports that it is missing. Windows builds are provided for x64 and ARM64. USB drivers must be compatible with the Windows architecture.
+
+On first launch, Windows may ask whether MirrHub can communicate over the network. Allow access on the private network as needed so WebRTC can receive the phone stream. The app initializes its network transport at startup instead of waiting until streaming begins.
+
 ## NAS deployment notes
 
 - Use `linux/amd64` on x86_64 NAS hardware and `linux/arm64` on ARM64. Docker normally selects the correct variant from the multi-architecture GHCR image.
@@ -244,6 +258,8 @@ docker image ls mirrhub
 ```
 
 Use `mirrhub-linux-arm64.tar` on an ARM64 host. Both manual archives contain the image tag `mirrhub:latest`; commit SHAs and architectures are no longer included in image tags. Manual build artifacts are attached only to that Actions run and retained for 14 days; they are not pushed to GHCR or added to a GitHub Release. Production publishing remains restricted to `v*` version tags. Release filenames and archived image tags include the version, for example `mirrhub-v1.0.0-linux-amd64.tar` and `ghcr.io/zyiycn/mirrhub:v1.0.0`.
+
+The native Windows applications are built by the separate **Build Windows applications** workflow. Running it manually produces a portable ZIP and an installer for each of `windows-amd64` and `windows-arm64`. After a version Release is published, the workflow attaches both versioned formats to that Release without changing the Docker image build or publishing jobs.
 
 ## Support and license
 

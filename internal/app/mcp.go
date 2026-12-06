@@ -2,7 +2,6 @@ package app
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -1115,34 +1114,31 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 		helperCancel()
 		return err
 	}
-	cmd, cleanup, err := s.cfg.ADB.StartCapture(helperCtx, current.serial, current.id, display, quality.MaxSize, quality.Bitrate, quality.MaxFPS, false)
+	cmd, connectControl, cleanup, err := s.cfg.ADB.StartCapture(helperCtx, current.serial, current.id, display, quality.MaxSize, quality.Bitrate, quality.MaxFPS, false)
 	if err != nil {
 		helperCancel()
-		return err
-	}
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		helperCancel()
-		cleanup()
 		return err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		_ = stdin.Close()
 		helperCancel()
 		cleanup()
 		return err
 	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		_ = stdin.Close()
-		helperCancel()
-		cleanup()
-		return err
-	}
+	var localStderr bytes.Buffer
+	cmd.Stderr = &localStderr
 	if err := cmd.Start(); err != nil {
-		_ = stdin.Close()
 		helperCancel()
+		cleanup()
+		return err
+	}
+	controlWriter, err := connectControl(helperCtx)
+	if err != nil {
+		helperCancel()
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		_ = cmd.Wait()
 		cleanup()
 		return err
 	}
@@ -1151,26 +1147,30 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 	if current.source != nil {
 		current.mu.Unlock()
 		helperCancel()
-		_ = stdin.Close()
+		_ = controlWriter.Close()
 		_ = cmd.Wait()
 		cleanup()
 		return nil
 	}
 	current.helperCancel = helperCancel
-	current.writer = stdin
+	current.writer = controlWriter
 	current.helperClosed = helperClosed
 	current.mu.Unlock()
 	go func() {
 		defer close(helperClosed)
 		go func() {
-			scanner := bufio.NewScanner(stderr)
-			for scanner.Scan() {
-				line := scanner.Text()
-				if strings.Contains(line, "control channel ready") {
-					current.readyOnce.Do(func() { close(current.ready) })
-				}
-				if s.cfg.Logger != nil && strings.Contains(line, "capture failed") {
-					s.cfg.Logger.Printf("AI helper %s: %s", current.id, line)
+			ticker := time.NewTicker(200 * time.Millisecond)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-helperCtx.Done():
+					return
+				case <-ticker.C:
+					diagnostics := s.cfg.ADB.CaptureDiagnostics(helperCtx, current.serial, current.id)
+					if strings.Contains(diagnostics, "control channel ready") {
+						current.readyOnce.Do(func() { close(current.ready) })
+						return
+					}
 				}
 			}
 		}()
@@ -1179,7 +1179,14 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 			return nil
 		})
 		_ = cmd.Wait()
-		_ = stdin.Close()
+		_ = controlWriter.Close()
+		diagnostics := strings.TrimSpace(strings.Join([]string{
+			s.cfg.ADB.CaptureDiagnostics(context.Background(), current.serial, current.id),
+			strings.TrimSpace(localStderr.String()),
+		}, "\n"))
+		if s.cfg.Logger != nil && strings.Contains(diagnostics, "capture failed") {
+			s.cfg.Logger.Printf("AI helper %s: %s", current.id, diagnostics)
+		}
 		cleanup()
 		current.mu.Lock()
 		standalone := current.source == nil && current.helperClosed == helperClosed
@@ -1324,7 +1331,7 @@ func (s *Service) waitAIControlError(serial, id string) error {
 	select {
 	case message := <-current.controlErrors:
 		lower := strings.ToLower(message)
-		if strings.Contains(lower, "injecting input events requires") || strings.Contains(lower, "inject_events") {
+		if strings.Contains(lower, "injecting input events requires") || strings.Contains(lower, "inject_events") || strings.Contains(lower, "android rejected touch event") {
 			return fmt.Errorf("INPUT_PERMISSION_REQUIRED: 请在手机打开 设置 → 更多设置 → 开发者选项 → USB 调试（安全设置），确认手机上的授权提示后重试。设备返回：%s", message)
 		}
 		return errors.New(message)

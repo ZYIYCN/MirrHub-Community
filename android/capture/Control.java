@@ -3,6 +3,8 @@ package com.mirrhub.capture;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -48,7 +50,8 @@ final class Control implements Runnable {
     private static final int AXIS_VSCROLL = 9;
     private static final int AXIS_HSCROLL = 10;
 
-    private final DataInputStream input = new DataInputStream(System.in);
+    private final DataInputStream input;
+    private final OutputStream controlOutput;
     private final FileOutputStream output;
     private final Object context;
     private final int width;
@@ -61,10 +64,12 @@ final class Control implements Runnable {
     private int nextAndroidPointerId;
     private Thread captureThread;
 
-    Control(Object context, int width, int height, FileOutputStream output) {
+    Control(Object context, int width, int height, InputStream input, OutputStream controlOutput, FileOutputStream output) {
         this.context = context;
         this.width = width;
         this.height = height;
+        this.input = new DataInputStream(input);
+        this.controlOutput = controlOutput;
         this.output = output;
     }
 
@@ -79,6 +84,8 @@ final class Control implements Runnable {
     public void run() {
         try {
             prepareInputManager();
+            controlOutput.write(new byte[] { 'M', 'H', 'C', '1' });
+            controlOutput.flush();
             System.err.println(TAG + ": control channel ready");
             System.err.flush();
             while (true) {
@@ -210,6 +217,7 @@ final class Control implements Runnable {
         TouchPoint point = pointers.get(pointerId);
         if (action == ACTION_DOWN) {
             if (point != null || pointers.size() >= 10) {
+                cancelActiveTouches();
                 throw new IllegalArgumentException("invalid pointer down " + pointerId);
             }
             point = new TouchPoint(nextPointerId(), normalizedX * width, normalizedY * height, pressure);
@@ -235,16 +243,46 @@ final class Control implements Runnable {
         }
 
         Object event = obtainMotionEvent(androidAction, snapshot, SOURCE_TOUCHSCREEN, 0, 0, 0);
-        if (!inject(event)) {
-            throw new IllegalStateException("Android rejected touch event");
+        boolean accepted;
+        try {
+            accepted = inject(event);
+        } catch (Throwable error) {
+            recycle(event);
+            cancelActiveTouches();
+            throw error;
         }
         recycle(event);
+        if (!accepted) {
+            cancelActiveTouches();
+            throw new IllegalStateException("Android rejected touch event (action=" + action
+                    + ", x=" + normalizedX + ", y=" + normalizedY + ")");
+        }
 
         if (action == ACTION_UP) {
             pointers.remove(pointerId);
         } else if (action == ACTION_CANCEL) {
             pointers.clear();
         }
+    }
+
+    private void cancelActiveTouches() {
+        if (pointers.isEmpty()) {
+            touchDownTime = 0;
+            return;
+        }
+        try {
+            Object cancel = obtainMotionEvent(ACTION_CANCEL,
+                    new ArrayList<TouchPoint>(pointers.values()), SOURCE_TOUCHSCREEN, 0, 0, 0);
+            try {
+                inject(cancel);
+            } finally {
+                recycle(cancel);
+            }
+        } catch (Throwable ignored) {
+            // Clear local pointer state even when Android refuses the cancel.
+        }
+        pointers.clear();
+        touchDownTime = 0;
     }
 
     private int nextPointerId() {

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MirrHub</title>
+  <style>
+    :root{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;color:#eaf0f8;background:#08101c;font-synthesis:none}
+    *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+    body{display:flex;flex-direction:column;background:radial-gradient(ellipse at 20% -20%,#1e3970 0,transparent 45%),#08101c}
+    header{height:62px;flex:0 0 62px;display:flex;align-items:center;gap:22px;padding:0 20px;border-bottom:1px solid #ffffff20;background:#0d1624e8;backdrop-filter:blur(16px)}
+    .brand{font-weight:700;font-size:18px;letter-spacing:.2px;white-space:nowrap}.status{display:flex;align-items:center;gap:8px;color:#aab7c9;font-size:13px;white-space:nowrap}.dot{width:9px;height:9px;border-radius:50%;background:#738096;box-shadow:0 0 10px currentColor}.status.running{color:#5fe0ae}.status.running .dot{background:#46d7a0}.status.stopped{color:#f0a67f}.status.stopped .dot{background:#f08b62}
+    .spacer{flex:1}.check{display:flex;align-items:center;gap:9px;color:#bdc9da;font-size:13px;white-space:nowrap;cursor:pointer}.check input{width:17px;height:17px;accent-color:#70a6ff}
+    button{font:600 13px "Segoe UI","Microsoft YaHei UI",sans-serif;color:#eff5ff;background:#263c5a;border:1px solid #ffffff24;border-radius:9px;padding:9px 14px;cursor:pointer}button:hover{background:#31517b}button:disabled{opacity:.55;cursor:wait}
+    main{position:relative;min-height:0;flex:1;padding:12px}.frame-wrap{height:100%;border:1px solid #ffffff1d;border-radius:13px;overflow:hidden;background:#0a0d14;box-shadow:0 16px 46px #0006}iframe{display:block;width:100%;height:100%;border:0;background:#0a0d14}
+    .notice{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 20px;border-radius:12px;background:#142136;color:#dce8f9;box-shadow:0 12px 36px #0008;display:none;max-width:560px;text-align:center}.notice.show{display:block}
+    .loading{position:absolute;z-index:2;inset:12px;display:flex;align-items:center;justify-content:center;gap:14px;background:#080d16d9;color:#eaf0f8;font-size:15px;backdrop-filter:blur(7px);transition:opacity .18s ease,visibility .18s ease}.loading.hidden{opacity:0;visibility:hidden;pointer-events:none}.spinner{width:26px;height:26px;border:3px solid #9bb2d044;border-top-color:#89baff;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:680px){header{height:auto;min-height:62px;flex-wrap:wrap;padding:10px 12px;gap:10px}.brand{font-size:16px}.spacer{flex-basis:0}.check{order:3;width:100%}button{margin-left:auto}main{padding:6px}.frame-wrap{border-radius:8px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MirrHub</div>
+    <div id="status" class="status"><i class="dot"></i><span id="statusText">正在检查服务…</span></div>
+    <div class="spacer"></div>
+    <label class="check"><input id="autostart" type="checkbox"><span>开机自启</span></label>
+    <button id="refresh" type="button" title="刷新管理后台">刷新</button>
+  </header>
+  <main>
+    <div class="frame-wrap"><iframe id="dashboard" title="MirrHub 管理后台" src="about:blank" allow="autoplay; fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe></div>
+    <div id="loading" class="loading" role="status" aria-live="polite"><i class="spinner" aria-hidden="true"></i><span id="loadingText">正在启动 MirrHub 并加载管理后台…</span></div>
+    <div id="notice" class="notice"></div>
+  </main>
+  <script>
+    const statusElement = document.querySelector('#status');
+    const statusText = document.querySelector('#statusText');
+    const notice = document.querySelector('#notice');
+    const loading = document.querySelector('#loading');
+    const loadingText = document.querySelector('#loadingText');
+    const dashboard = document.querySelector('#dashboard');
+    function showNotice(message){notice.textContent=message;notice.classList.add('show')}
+    function showLoading(message){loadingText.textContent=message;loading.classList.remove('hidden');notice.classList.remove('show')}
+    function hideLoading(){loading.classList.add('hidden')}
+    let previousRunning=false;
+    let pageLoaded=false;
+    let pageRequested=false;
+    const startupDeadline=Date.now()+30000;
+    let loadTimer=0;
+    dashboard.addEventListener('load',()=>{
+      // The embedded page and localhost dashboard are cross-origin in WebView2;
+      // reading contentWindow.location throws even after a successful load.
+      if(!pageRequested)return;
+      pageLoaded=true;
+      clearTimeout(loadTimer);
+      hideLoading();
+      notice.classList.remove('show');
+    });
+    function navigateToDashboard(url,force=false){
+      if(!force&&pageRequested&&dashboard.src===url&&pageLoaded)return;
+      pageRequested=true;
+      pageLoaded=false;
+      showLoading('正在加载管理后台…');
+      clearTimeout(loadTimer);
+      loadTimer=setTimeout(()=>{
+        if(!pageLoaded){hideLoading();showNotice('管理后台加载时间较长，请检查本机访问权限后点击刷新。')}
+      },45000);
+      dashboard.src=url;
+    }
+    async function refreshStatus(){
+      try{
+        const state=await window.getServiceStatus();
+        statusElement.classList.toggle('running',state.running);
+        statusElement.classList.toggle('stopped',!state.running);
+        statusText.textContent=state.running?'服务正在运行':'服务未运行';
+        if(state.running){
+          notice.classList.remove('show');
+          if(!previousRunning||!pageRequested) navigateToDashboard(state.url);
+        }
+        else {pageRequested=false;if(Date.now()<startupDeadline){showLoading('正在启动 MirrHub 服务…')}
+        else {hideLoading();showNotice('MirrHub 服务尚未启动，请检查服务状态后重试。')}}
+        previousRunning=state.running;
+      }catch(error){statusText.textContent='无法读取服务状态';hideLoading();showNotice(String(error))}
+    }
+    document.querySelector('#refresh').addEventListener('click',()=>{
+      navigateToDashboard('http://localhost:17890/',true);
+      dashboard.focus();
+    });
+    document.querySelector('#autostart').addEventListener('change',async event=>{
+      event.target.disabled=true;
+      try{await window.setAutostart(event.target.checked)}
+      catch(error){event.target.checked=!event.target.checked;showNotice('保存自启动设置失败：'+error)}
+      finally{event.target.disabled=false}
+    });
+    window.getAutostart().then(enabled=>document.querySelector('#autostart').checked=enabled).catch(error=>showNotice('读取自启动设置失败：'+error));
+    refreshStatus();
+    setInterval(refreshStatus,1500);
+  </script>
+</body>
+</html>

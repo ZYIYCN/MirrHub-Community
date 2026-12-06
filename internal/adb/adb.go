@@ -5,12 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -24,6 +26,7 @@ type Device struct {
 type Client struct {
 	path      string
 	helperJar string
+	serverMu  sync.Mutex
 }
 
 type MDNSService struct {
@@ -34,10 +37,52 @@ type MDNSService struct {
 
 func New(path, helperJar string) *Client { return &Client{path: path, helperJar: helperJar} }
 
+// Prepare starts and verifies the ADB server before callers begin concurrent
+// device monitoring. This is particularly important during Windows logon:
+// track-devices and the first inventory poll otherwise race to start the same
+// daemon while the USB stack is still settling.
+func (c *Client) Prepare(ctx context.Context) error {
+	c.serverMu.Lock()
+	defer c.serverMu.Unlock()
+
+	var lastErr error
+	for attempt := 0; attempt < 6; attempt++ {
+		commandCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+		output, err := commandContext(commandCtx, c.path, "start-server").CombinedOutput()
+		cancel()
+		if err == nil {
+			verifyCtx, verifyCancel := context.WithTimeout(ctx, 4*time.Second)
+			verifyOutput, verifyErr := commandContext(verifyCtx, c.path, "devices", "-l").CombinedOutput()
+			verifyCancel()
+			if verifyErr == nil {
+				return nil
+			}
+			lastErr = fmt.Errorf("verify ADB server: %w: %s", verifyErr, strings.TrimSpace(string(verifyOutput)))
+		} else {
+			lastErr = fmt.Errorf("start ADB server: %w: %s", err, strings.TrimSpace(string(output)))
+		}
+
+		if attempt == 1 {
+			cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 3*time.Second)
+			_, _ = commandContext(cleanupCtx, c.path, "kill-server").CombinedOutput()
+			cleanupCancel()
+		}
+		delay := time.Duration(attempt+1) * 350 * time.Millisecond
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return fmt.Errorf("prepare ADB server: %w", ctx.Err())
+		case <-timer.C:
+		}
+	}
+	return lastErr
+}
+
 func (c *Client) List(ctx context.Context) ([]Device, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, c.path, "devices", "-l").CombinedOutput()
+	output, err := commandContext(ctx, c.path, "devices", "-l").CombinedOutput()
 	if err != nil {
 		return nil, fmt.Errorf("adb devices failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}
@@ -73,7 +118,7 @@ func parseDeviceList(output string) []Device {
 // TrackDevices delivers complete ADB device snapshots and restarts the tracker if adb exits.
 func (c *Client) TrackDevices(ctx context.Context, onUpdate func([]Device)) {
 	for ctx.Err() == nil {
-		cmd := exec.CommandContext(ctx, c.path, "track-devices", "-l")
+		cmd := commandContext(ctx, c.path, "track-devices", "-l")
 		stdout, err := cmd.StdoutPipe()
 		if err == nil {
 			err = cmd.Start()
@@ -130,7 +175,7 @@ func (c *Client) TrackDevices(ctx context.Context, onUpdate func([]Device)) {
 func (c *Client) Discover(ctx context.Context) ([]MDNSService, error) {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, c.path, "mdns", "services").CombinedOutput()
+	output, err := commandContext(ctx, c.path, "mdns", "services").CombinedOutput()
 	services := parseMDNSServices(string(output))
 	active, activeErr := discoverMDNS(ctx)
 	if err != nil && activeErr != nil && len(services) == 0 {
@@ -212,7 +257,7 @@ func (c *Client) Pair(ctx context.Context, endpoint, code string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, c.path, "pair", endpoint, code).CombinedOutput()
+	output, err := commandContext(ctx, c.path, "pair", endpoint, code).CombinedOutput()
 	if err != nil || !strings.Contains(strings.ToLower(string(output)), "successfully paired") {
 		return fmt.Errorf("ADB pairing failed: %s", strings.TrimSpace(string(output)))
 	}
@@ -225,7 +270,7 @@ func (c *Client) Connect(ctx context.Context, endpoint string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, c.path, "connect", endpoint).CombinedOutput()
+	output, err := commandContext(ctx, c.path, "connect", endpoint).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("ADB connect failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}
@@ -242,62 +287,131 @@ func (c *Client) Disconnect(ctx context.Context, serial string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, c.path, "disconnect", serial).CombinedOutput()
+	output, err := commandContext(ctx, c.path, "disconnect", serial).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("ADB disconnect failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}
 	return nil
 }
 
-func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, display DisplayInfo, maxSize, bitrate, maxFPS int, audioEnabled bool) (*exec.Cmd, func(), error) {
+func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, display DisplayInfo, maxSize, bitrate, maxFPS int, audioEnabled bool) (*exec.Cmd, func(context.Context) (net.Conn, error), func(), error) {
 	if serial == "" || strings.ContainsAny(serial, "\x00\r\n") {
-		return nil, nil, fmt.Errorf("invalid ADB serial")
+		return nil, nil, nil, fmt.Errorf("invalid ADB serial")
 	}
 	if !isSessionID(sessionID) {
-		return nil, nil, fmt.Errorf("invalid capture session ID")
+		return nil, nil, nil, fmt.Errorf("invalid capture session ID")
 	}
 	if c.helperJar == "" {
-		return nil, nil, fmt.Errorf("Android capture helper JAR path is not configured")
+		return nil, nil, nil, fmt.Errorf("Android capture helper JAR path is not configured")
 	}
 	if info, err := os.Stat(c.helperJar); err != nil {
-		return nil, nil, fmt.Errorf("Android capture helper JAR is unavailable at %s: %w", c.helperJar, err)
+		return nil, nil, nil, fmt.Errorf("Android capture helper JAR is unavailable at %s: %w", c.helperJar, err)
 	} else if info.IsDir() {
-		return nil, nil, fmt.Errorf("Android capture helper JAR path is a directory: %s", c.helperJar)
+		return nil, nil, nil, fmt.Errorf("Android capture helper JAR path is a directory: %s", c.helperJar)
 	}
 
 	if display.Width <= 0 || display.Height <= 0 || display.LayerStack < 0 {
-		return nil, nil, fmt.Errorf("invalid persisted Android display configuration %dx%d (layer stack %d)", display.Width, display.Height, display.LayerStack)
+		return nil, nil, nil, fmt.Errorf("invalid persisted Android display configuration %dx%d (layer stack %d)", display.Width, display.Height, display.LayerStack)
 	}
 	if err := c.stopCaptureHelpers(ctx, serial); err != nil {
-		return nil, nil, fmt.Errorf("stop stale Android capture helper: %w", err)
+		return nil, nil, nil, fmt.Errorf("stop stale Android capture helper: %w", err)
 	}
 	outputWidth, outputHeight, err := fitSize(display.Width, display.Height, maxSize, maxSize)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	remotePath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".jar"
-	pushOutput, err := exec.CommandContext(ctx, c.path, "-s", serial, "push", c.helperJar, remotePath).CombinedOutput()
+	diagnosticsPath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".log"
+	controlSocketName := "mirrhub-control-" + sessionID
+	pushOutput, err := commandContext(ctx, c.path, "-s", serial, "push", c.helperJar, remotePath).CombinedOutput()
 	if err != nil {
-		return nil, nil, fmt.Errorf("push Android capture helper: %w: %s", err, strings.TrimSpace(string(pushOutput)))
+		return nil, nil, nil, fmt.Errorf("push Android capture helper: %w: %s", err, strings.TrimSpace(string(pushOutput)))
 	}
+	forwardOutput, err := commandContext(ctx, c.path, "-s", serial, "forward", "tcp:0", "localabstract:"+controlSocketName).CombinedOutput()
+	if err != nil {
+		_, _ = commandContext(context.Background(), c.path, "-s", serial, "shell", "rm", "-f", remotePath).CombinedOutput()
+		return nil, nil, nil, fmt.Errorf("create Android control forward: %w: %s", err, strings.TrimSpace(string(forwardOutput)))
+	}
+	localControlPort, err := strconv.Atoi(strings.TrimSpace(string(forwardOutput)))
+	if err != nil || localControlPort <= 0 || localControlPort > 65535 {
+		return nil, nil, nil, fmt.Errorf("ADB returned invalid local control port %q", strings.TrimSpace(string(forwardOutput)))
+	}
+	localControlEndpoint := fmt.Sprintf("tcp:%d", localControlPort)
 	cleanup := func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		output, cleanupErr := exec.CommandContext(cleanupCtx, c.path, "-s", serial, "shell", "rm", "-f", remotePath).CombinedOutput()
+		_, _ = commandContext(cleanupCtx, c.path, "-s", serial, "forward", "--remove", localControlEndpoint).CombinedOutput()
+		output, cleanupErr := commandContext(cleanupCtx, c.path, "-s", serial, "shell", "rm", "-f", remotePath, diagnosticsPath).CombinedOutput()
 		if cleanupErr != nil {
 			fmt.Printf("mirrhub: could not remove capture helper from device %s: %v: %s\n", serial, cleanupErr, strings.TrimSpace(string(output)))
 		}
 	}
 
-	args := []string{
-		"-s", serial, "shell", "CLASSPATH=" + remotePath,
+	// Do not use `adb shell` for the encoded stream. On Windows, the shell-v2
+	// transport can insert unframed bytes between large writes and corrupt the
+	// length-prefixed H.264 records. `exec-out` provides a raw stdout channel.
+	// It does not expose a separate remote stderr stream, so keep helper
+	// diagnostics in a per-session device file and retrieve them separately.
+	remoteCommand := strings.Join([]string{
+		"CLASSPATH=" + remotePath,
 		"app_process", "/", "com.mirrhub.capture.Main",
 		fmt.Sprint(display.Width), fmt.Sprint(display.Height), fmt.Sprint(display.LayerStack),
 		fmt.Sprint(outputWidth), fmt.Sprint(outputHeight), fmt.Sprint(bitrate), fmt.Sprint(maxFPS),
 		strconv.FormatBool(audioEnabled),
+		controlSocketName,
+		"2>" + diagnosticsPath,
+	}, " ")
+	args := []string{"-s", serial, "exec-out", "sh", "-c", remoteCommand}
+	cmd := commandContext(ctx, c.path, args...)
+	connectControl := func(connectCtx context.Context) (net.Conn, error) {
+		waitCtx, cancel := context.WithTimeout(connectCtx, 8*time.Second)
+		defer cancel()
+		endpoint := net.JoinHostPort("127.0.0.1", strconv.Itoa(localControlPort))
+		deadline, _ := waitCtx.Deadline()
+		var lastErr error
+		for {
+			connection, dialErr := (&net.Dialer{Timeout: 250 * time.Millisecond}).DialContext(waitCtx, "tcp", endpoint)
+			if dialErr == nil {
+				_ = connection.SetReadDeadline(deadline)
+				handshake := make([]byte, 4)
+				if _, handshakeErr := io.ReadFull(connection, handshake); handshakeErr == nil {
+					if string(handshake) != "MHC1" {
+						_ = connection.Close()
+						return nil, fmt.Errorf("Android control channel returned an invalid handshake")
+					}
+					_ = connection.SetReadDeadline(time.Time{})
+					return connection, nil
+				} else {
+					lastErr = handshakeErr
+					_ = connection.Close()
+				}
+			} else {
+				lastErr = dialErr
+			}
+			select {
+			case <-waitCtx.Done():
+				return nil, fmt.Errorf("connect Android control channel: %w (last error: %v)", waitCtx.Err(), lastErr)
+			case <-time.After(50 * time.Millisecond):
+			}
+		}
 	}
-	cmd := exec.CommandContext(ctx, c.path, args...)
-	return cmd, cleanup, nil
+	return cmd, connectControl, cleanup, nil
+}
+
+// CaptureDiagnostics returns stderr written by the Android capture helper.
+// The session ID is validated because it selects a device-side temporary file.
+func (c *Client) CaptureDiagnostics(ctx context.Context, serial, sessionID string) string {
+	if serial == "" || strings.ContainsAny(serial, "\x00\r\n") || !isSessionID(sessionID) {
+		return ""
+	}
+	readCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	path := "/data/local/tmp/mirrhub-capture-" + sessionID + ".log"
+	output, err := commandContext(readCtx, c.path, "-s", serial, "shell", "cat", path).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(output))
 }
 
 type androidProcess struct {
@@ -307,7 +421,7 @@ type androidProcess struct {
 }
 
 func (c *Client) stopCaptureHelpers(ctx context.Context, serial string) error {
-	output, err := exec.CommandContext(ctx, c.path, "-s", serial, "shell", "ps", "-A", "-o", "PID,PPID,ARGS").CombinedOutput()
+	output, err := commandContext(ctx, c.path, "-s", serial, "shell", "ps", "-A", "-o", "PID,PPID,ARGS").CombinedOutput()
 	if err != nil {
 		// Old Android toolbox versions may not support custom ps columns. Capture
 		// remains available there, but automatic orphan cleanup is unavailable.
@@ -321,12 +435,12 @@ func (c *Client) stopCaptureHelpers(ctx context.Context, serial string) error {
 	for _, pid := range pids {
 		args = append(args, strconv.Itoa(pid))
 	}
-	_, _ = exec.CommandContext(ctx, c.path, args...).CombinedOutput()
+	_, _ = commandContext(ctx, c.path, args...).CombinedOutput()
 
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		time.Sleep(100 * time.Millisecond)
-		output, err = exec.CommandContext(ctx, c.path, "-s", serial, "shell", "ps", "-A", "-o", "PID,PPID,ARGS").CombinedOutput()
+		output, err = commandContext(ctx, c.path, "-s", serial, "shell", "ps", "-A", "-o", "PID,PPID,ARGS").CombinedOutput()
 		if err != nil || len(captureHelperProcessIDs(string(output))) == 0 {
 			// Codec2 releases hardware resources asynchronously after the client exits.
 			time.Sleep(300 * time.Millisecond)

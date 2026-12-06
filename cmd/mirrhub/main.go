@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -21,10 +23,23 @@ import (
 )
 
 func main() {
-	stdioMode := len(os.Args) > 1 && os.Args[1] == "mcp-stdio"
+	command := "serve"
+	if len(os.Args) > 1 && (os.Args[1] == "background" || os.Args[1] == "mcp-stdio") {
+		command = os.Args[1]
+	} else if len(os.Args) > 1 {
+		fmt.Fprintf(os.Stderr, "unknown command %q\n", os.Args[1])
+		os.Exit(2)
+	}
+	configurePlatformDefaults()
+	stdioMode := command == "mcp-stdio"
 	logOutput := io.Writer(os.Stdout)
 	if stdioMode {
 		logOutput = os.Stderr
+	} else if command == "background" {
+		if writer, err := openBackgroundLog(); err == nil {
+			defer writer.Close()
+			logOutput = writer
+		}
 	}
 	logger := log.New(logOutput, "mirrhub ", log.LstdFlags|log.LUTC)
 	adbPath, err := exec.LookPath(env("MIRRHUB_ADB", "adb"))
@@ -34,6 +49,14 @@ func main() {
 	}
 
 	devices := adb.New(adbPath, env("MIRRHUB_CAPTURE_HELPER", "/usr/local/share/mirrhub/capture.jar"))
+	prepareCtx, prepareCancel := context.WithTimeout(context.Background(), 20*time.Second)
+	prepareErr := devices.Prepare(prepareCtx)
+	prepareCancel()
+	if prepareErr != nil {
+		logger.Printf("ADB startup check failed; background monitoring will keep retrying: %v", prepareErr)
+	} else {
+		logger.Printf("ADB server is ready")
+	}
 	maxSessions := envInt("MIRRHUB_MAX_SESSIONS", 12)
 	if maxSessions < 1 {
 		maxSessions = 1
@@ -75,6 +98,16 @@ func main() {
 	})
 	if err != nil {
 		logger.Fatal(err)
+	}
+	if runtime.GOOS == "windows" && command == "background" {
+		warmupCtx, warmupCancel := context.WithTimeout(context.Background(), 8*time.Second)
+		warmupErr := service.WarmWebRTCNetwork(warmupCtx)
+		warmupCancel()
+		if warmupErr != nil {
+			logger.Printf("WebRTC network preflight did not complete: %v", warmupErr)
+		} else {
+			logger.Printf("WebRTC UDP network preflight complete")
+		}
 	}
 	if stdioMode {
 		defer service.Close()
