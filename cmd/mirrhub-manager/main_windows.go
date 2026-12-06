@@ -26,7 +26,11 @@ import (
 //go:embed manager.html
 var managerHTML string
 
-const startupValueName = "MirrHub"
+const (
+	startupValueName    = "MirrHub"
+	defaultWindowWidth  = 1900
+	defaultWindowHeight = 1400
+)
 
 type managerAPI struct {
 	serverPath  string
@@ -61,7 +65,7 @@ func main() {
 	_ = os.MkdirAll(dataDir, 0o700)
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug: false, AutoFocus: true, DataPath: dataDir,
-		WindowOptions: webview2.WindowOptions{Title: "MirrHub", Width: 1360, Height: 900, Center: true},
+		WindowOptions: webview2.WindowOptions{Title: "MirrHub", Width: defaultWindowWidth, Height: defaultWindowHeight, Center: true},
 	})
 	if w == nil {
 		api.stopService()
@@ -85,7 +89,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer tray.cleanup()
-	w.SetSize(1360, 900, webview2.HintNone)
+	w.SetSize(defaultWindowWidth, defaultWindowHeight, webview2.HintNone)
 	w.SetHtml(managerHTML)
 	if startInTray {
 		tray.hideWindow()

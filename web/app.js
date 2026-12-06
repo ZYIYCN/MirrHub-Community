@@ -5,6 +5,101 @@ import {initializeI18n, getLanguage, setLanguage} from './i18n.js';
 
 await initializeI18n();
 
+function initializeStarfield() {
+  const canvas = document.querySelector('#starfield-canvas');
+  const context = canvas?.getContext('2d', {alpha: true});
+  if (!canvas || !context) return;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let width = 0;
+  let height = 0;
+  let stars = [];
+  let animationFrame = 0;
+  let previousTime = performance.now();
+
+  function createStar() {
+    const depth = .35 + Math.random() * .65;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (3 + Math.random() * 11) * depth;
+    return {
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: .35 + Math.random() * 1.15 * depth,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      opacity: .3 + Math.random() * .62,
+      phase: Math.random() * Math.PI * 2,
+      twinkle: .55 + Math.random() * 1.7,
+      color: Math.random() < .28 ? '157,201,255' : '232,242,255',
+      glow: Math.random() < .14
+    };
+  }
+
+  function resizeStarfield() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const starCount = Math.max(70, Math.min(220, Math.round(width * height / 8500)));
+    stars = Array.from({length: starCount}, createStar);
+    drawStarfield(performance.now(), false);
+  }
+
+  function drawStarfield(time, advance = true) {
+    const delta = Math.min((time - previousTime) / 1000, .05);
+    previousTime = time;
+    context.clearRect(0, 0, width, height);
+
+    for (const star of stars) {
+      if (advance && !reduceMotion.matches) {
+        star.x += star.vx * delta;
+        star.y += star.vy * delta;
+        star.phase += star.twinkle * delta;
+        if (star.x < -4) star.x = width + 4;
+        else if (star.x > width + 4) star.x = -4;
+        if (star.y < -4) star.y = height + 4;
+        else if (star.y > height + 4) star.y = -4;
+      }
+      const opacity = star.opacity * (.64 + Math.sin(star.phase) * .36);
+      if (star.glow) {
+        context.beginPath();
+        context.fillStyle = `rgba(${star.color},${opacity * .16})`;
+        context.arc(star.x, star.y, star.radius * 4.2, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.beginPath();
+      context.fillStyle = `rgba(${star.color},${opacity})`;
+      context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function animateStarfield(time) {
+    drawStarfield(time);
+    animationFrame = requestAnimationFrame(animateStarfield);
+  }
+
+  function updateAnimation() {
+    cancelAnimationFrame(animationFrame);
+    previousTime = performance.now();
+    if (reduceMotion.matches || document.hidden) {
+      drawStarfield(previousTime, false);
+      return;
+    }
+    animationFrame = requestAnimationFrame(animateStarfield);
+  }
+
+  window.addEventListener('resize', resizeStarfield);
+  document.addEventListener('visibilitychange', updateAnimation);
+  reduceMotion.addEventListener('change', updateAnimation);
+  resizeStarfield();
+  updateAnimation();
+}
+
+initializeStarfield();
+
 const galleryViewport = document.querySelector('#gallery-viewport');
 const galleryRoot = document.querySelector('#gallery-root');
 const galleryEmpty = document.querySelector('#gallery-empty');
@@ -24,11 +119,14 @@ const deviceSettingsDialog = document.querySelector('#device-settings-dialog');
 const fullscreenButton = document.querySelector('#fullscreen-button');
 const fullscreenDialog = document.querySelector('#device-fullscreen-dialog');
 const fullscreenPreviewHost = document.querySelector('#fullscreen-preview-host');
+const fullscreenControls = document.querySelector('.fullscreen-device-controls');
+const fullscreenControlsToggle = document.querySelector('#fullscreen-controls-toggle');
 const mobileMoreButton = document.querySelector('#mobile-more-button');
 const mobileMoreDialog = document.querySelector('#mobile-more-dialog');
 const mobileStatusHost = document.querySelector('#mobile-status-host');
 const mobileSystemCommand = document.querySelector('#mobile-system-command');
 let fullscreenCardState = null;
+let fullscreenControlsTimer = 0;
 const addDeviceDialog = document.querySelector('#add-device-dialog');
 const addDeviceForm = document.querySelector('#add-device-form');
 const addDeviceError = document.querySelector('#add-device-error');
@@ -47,14 +145,12 @@ const resolutionNode = document.querySelector('#stream-resolution');
 const maxSizeInput = document.querySelector('#setting-max-size');
 const bitrateInput = document.querySelector('#setting-bitrate');
 const maxFpsInput = document.querySelector('#setting-max-fps');
-maxFpsInput.closest('.settings-fields').insertAdjacentHTML('afterend', '<label class="audio-forward-toggle"><input id="setting-audio-enabled" type="checkbox"><span data-audio-label>传输音频流到浏览器</span></label><p class="audio-forward-note" data-audio-note>开启后，支持的 Android 播放声音会改由浏览器输出；关闭后声音继续从手机播放。浏览器可能要求点击页面后才开始播放声音。</p>');
+maxFpsInput.closest('.settings-section').classList.add('stream-quality-section');
+maxFpsInput.closest('.settings-fields').insertAdjacentHTML('afterend', '<label class="audio-forward-toggle"><input id="setting-audio-enabled" type="checkbox"><span data-audio-label>传输音频流到浏览器</span></label>');
 const deviceAudioInput = document.querySelector('#setting-audio-enabled');
 function updateAudioSettingLanguage() {
   const english = getLanguage() === 'en';
   document.querySelector('[data-audio-label]').textContent = english ? 'Stream audio to browser' : '传输音频流到浏览器';
-  document.querySelector('[data-audio-note]').textContent = english
-    ? 'When enabled, supported Android playback is output by the browser. When disabled, sound stays on the phone. Your browser may require a click before playing audio.'
-    : '开启后，支持的 Android 播放声音会改由浏览器输出；关闭后声音继续从手机播放。浏览器可能要求点击页面后才开始播放声音。';
   document.querySelector('#save-settings-button').textContent = english ? 'Save settings' : '保存设置';
 }
 const saveSettingsButton = document.querySelector('#save-settings-button');
@@ -898,7 +994,9 @@ async function refreshDevices() {
 }
 
 function renderDevices() {
-  if (fullscreenCardState) closeDeviceFullscreen();
+  const fullscreenSnapshot = fullscreenCardState
+    ? {state: fullscreenCardState, identity: fullscreenCardState.device?.serial || fullscreenCardState.device?.endpoint || fullscreenCardState.device?.pairingEndpoint || ''}
+    : null;
   const previous = carouselObjects;
   carouselObjects = [];
   for (const object of previous) {
@@ -915,6 +1013,7 @@ function renderDevices() {
     deviceDock.classList.add('empty-dock');
     currentName.textContent = '未选择设备';
     renderCarouselScene();
+    if (fullscreenSnapshot) closeDeviceFullscreen();
     return;
   }
   deviceDock.classList.remove('empty-dock');
@@ -948,7 +1047,7 @@ function renderDevices() {
     } else {
       previewContent = `<button type="button" class="view-card-action connect-card-action" data-action="connect" aria-label="连接设备" title="连接设备">${iconMarkup('rotate')}</button>`;
     }
-    element.innerHTML = `<div class="card-topline"><div class="card-title-wrap"><div class="card-name">${esc(title)}</div><div class="card-address">${esc(device.endpoint || device.pairingEndpoint || device.serial || '')}</div></div><span class="card-state">${device.paired ? '<i class="green-dot"></i>' : ''}${connectedText}</span></div><div class="card-preview" data-preview="${index}">${previewContent}</div><button type="button" class="card-fullscreen-action" data-action="fullscreen" aria-label="全屏显示此设备" title="全屏显示此设备">${iconMarkup('fullscreen')}</button>`;
+    element.innerHTML = `<div class="card-topline"><div class="card-title-wrap"><div class="card-name">${esc(title)}</div><div class="card-address">${esc(device.endpoint || device.pairingEndpoint || device.serial || '')}</div></div><span class="card-state">${device.paired ? '<i class="green-dot"></i>' : ''}${connectedText}</span></div><div class="card-preview" data-preview="${index}">${previewContent}</div>`;
     const preview = element.querySelector(`[data-preview="${index}"]`);
     if (session?.viewer) {
       session.cardState = element.querySelector('.card-state');
@@ -965,11 +1064,6 @@ function renderDevices() {
         return;
       }
       const action = event.target.closest('[data-action]')?.dataset.action;
-      if (action === 'fullscreen') {
-        event.stopPropagation();
-        openDeviceFullscreen(index);
-        return;
-      }
       if (action === 'pair') {
         event.stopPropagation();
         openPairDialog(device);
@@ -997,6 +1091,33 @@ function renderDevices() {
     deviceDock.classList.add('empty-dock');
     currentName.textContent = '未配对设备';
   }
+  if (fullscreenSnapshot) {
+    const fullscreenIndex = knownDevices.findIndex(device =>
+      device.serial === fullscreenSnapshot.identity
+      || device.endpoint === fullscreenSnapshot.identity
+      || device.pairingEndpoint === fullscreenSnapshot.identity
+    );
+    const object = carouselObjects[fullscreenIndex];
+    const preview = object?.element.querySelector('.card-preview');
+    if (preview) {
+      const placeholder = document.createComment('device-card-preview');
+      const parent = preview.parentNode;
+      parent.insertBefore(placeholder, preview);
+      fullscreenSnapshot.state.preview.remove();
+      fullscreenCardState = {
+        preview,
+        placeholder,
+        parent,
+        device: knownDevices[fullscreenIndex],
+        index: fullscreenIndex
+      };
+      preview.classList.add('fullscreen-preview');
+      fullscreenPreviewHost.append(preview);
+      updateFullscreenPreviewLayout();
+    } else {
+      closeDeviceFullscreen();
+    }
+  }
   layoutCarousel();
   updateSessionControlStates();
 }
@@ -1011,17 +1132,36 @@ function openDeviceFullscreen(index = centerIndex) {
   const parent = preview.parentNode;
   parent.insertBefore(placeholder, preview);
   fullscreenCardState = {preview, placeholder, parent, device: knownDevices[index], index};
+  hideFullscreenControls();
   preview.classList.add('fullscreen-preview');
   updateSessionControlStates();
   updateFullscreenPreviewLayout();
   fullscreenPreviewHost.append(preview);
-  document.querySelector('#fullscreen-device-name').textContent = object.element.querySelector('.card-name')?.textContent || 'Android 设备';
-  document.querySelector('#fullscreen-device-address').textContent = object.element.querySelector('.card-address')?.textContent || '';
-  document.querySelector('#fullscreen-device-state').textContent = object.element.querySelector('.card-state')?.textContent || '';
   fullscreenDialog.showModal();
-  if (typeof fullscreenDialog.requestFullscreen === 'function') {
-    fullscreenDialog.requestFullscreen().catch(() => {});
+  if (typeof fullscreenPreviewHost.requestFullscreen === 'function') {
+    fullscreenPreviewHost.requestFullscreen({navigationUI: 'hide'}).catch(error => {
+      logError('浏览器拒绝进入原生全屏', {fullscreenEnabled: document.fullscreenEnabled}, error);
+      showToast('当前浏览器禁止网页全屏，请允许全屏或使用 F11', 'error');
+    });
   }
+}
+
+function hideFullscreenControls() {
+  clearTimeout(fullscreenControlsTimer);
+  fullscreenControlsTimer = 0;
+  fullscreenControls.classList.remove('visible');
+  fullscreenControlsToggle.classList.remove('hidden-control');
+}
+
+function scheduleFullscreenControlsHide() {
+  clearTimeout(fullscreenControlsTimer);
+  fullscreenControlsTimer = window.setTimeout(hideFullscreenControls, 3000);
+}
+
+function showFullscreenControls() {
+  fullscreenControls.classList.add('visible');
+  fullscreenControlsToggle.classList.add('hidden-control');
+  scheduleFullscreenControlsHide();
 }
 
 function restoreDeviceFullscreenPreview() {
@@ -1071,9 +1211,10 @@ function updateFullscreenPreviewLayout() {
 }
 
 function closeDeviceFullscreen() {
+  hideFullscreenControls();
   restoreDeviceFullscreenPreview();
   if (fullscreenDialog?.open) fullscreenDialog.close();
-  if (document.fullscreenElement === fullscreenDialog) {
+  if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
 }
@@ -1107,30 +1248,46 @@ function layoutTileGrid({width, phoneLayout, cardHeight}) {
   carouselRenderer.domElement.style.display = 'none';
   if (carouselWebGLRenderer) carouselWebGLRenderer.domElement.style.display = 'none';
   tileGrid.hidden = false;
+  tileGrid.replaceChildren();
   const gap = width <= 640 ? 16 : Math.max(20, Math.min(34, width * 0.024));
   const sidePadding = width <= 640 ? 14 : Math.max(24, width * 0.035);
   const usableWidth = Math.max(1, width - sidePadding * 2);
-  let maximumCardWidth = 0;
   for (const [index, object] of carouselObjects.entries()) {
     const {cardWidth: naturalCardWidth, rotateLandscapeVideo} = cardDisplaySize(object, cardHeight, phoneLayout);
     const fitScale = Math.min(1, usableWidth / naturalCardWidth);
     const fittedCardHeight = Math.round(cardHeight * fitScale);
     const cardWidth = Math.round(naturalCardWidth * fitScale);
-    maximumCardWidth = Math.max(maximumCardWidth, cardWidth);
     object.element.style.height = `${fittedCardHeight}px`;
     object.element.style.width = `${cardWidth}px`;
     object.element.style.setProperty('--phone-video-width', `${fittedCardHeight}px`);
     object.element.style.setProperty('--phone-video-height', `${cardWidth}px`);
+    object.element.style.setProperty('--tile-play-size', `${Math.round(Math.max(42, Math.min(90, fittedCardHeight * 0.15)))}px`);
+    object.element.style.setProperty('--tile-play-offset', `-${Math.round(Math.max(10, Math.min(32, fittedCardHeight * 0.052)))}px`);
     object.element.classList.toggle('phone-rotate-video', rotateLandscapeVideo);
     object.element.classList.toggle('center-card', index === centerIndex);
     object.element.style.pointerEvents = 'auto';
     object.element.style.boxShadow = '';
-    tileGrid.append(object.element);
+    const tileItem = document.createElement('div');
+    tileItem.className = 'device-tile-item';
+    tileItem.style.width = `${cardWidth}px`;
+    tileItem.style.setProperty('--tile-control-height', `${Math.round(Math.max(34, Math.min(52, fittedCardHeight * 0.09)))}px`);
+    const controls = document.createElement('div');
+    controls.className = 'tile-device-controls';
+    controls.setAttribute('aria-label', `${object.element.querySelector('.card-name')?.textContent || '设备'} 操作`);
+    controls.innerHTML = `<button type="button" data-tile-keycode="4" title="返回" aria-label="返回">${iconMarkup('back')}</button><button type="button" data-tile-keycode="3" title="主页" aria-label="主页">${iconMarkup('home')}</button><button type="button" data-tile-keycode="187" title="最近任务" aria-label="最近任务">${iconMarkup('recents')}</button><button type="button" data-tile-keycode="26" title="电源键" aria-label="电源键">${iconMarkup('power')}</button><button type="button" data-tile-fullscreen title="全屏显示此设备" aria-label="全屏显示此设备">${iconMarkup('fullscreen')}</button>`;
+    controls.querySelectorAll('[data-tile-keycode]').forEach(button => button.addEventListener('click', event => {
+      event.stopPropagation();
+      pressAndroidKey(Number(button.dataset.tileKeycode), 0, sessions.get(object.userData.card.serial));
+    }));
+    controls.querySelector('[data-tile-fullscreen]').addEventListener('click', event => {
+      event.stopPropagation();
+      openDeviceFullscreen(index);
+    });
+    tileItem.append(object.element, controls);
+    tileGrid.append(tileItem);
   }
-  const columnCount = Math.max(1, Math.floor((usableWidth + gap) / (maximumCardWidth + gap)));
   tileGrid.style.setProperty('--tile-gap', `${gap}px`);
   tileGrid.style.setProperty('--tile-side-padding', `${sidePadding}px`);
-  tileGrid.style.setProperty('--tile-columns', String(columnCount));
   tileGrid.style.setProperty('--tile-bottom-padding', `${deviceDock.getBoundingClientRect().height + gap + 20}px`);
 }
 
@@ -1142,6 +1299,7 @@ function layoutCarousel() {
     return;
   }
   tileGrid.hidden = true;
+  tileGrid.replaceChildren();
   carouselRenderer.domElement.style.display = '';
   if (carouselWebGLRenderer) carouselWebGLRenderer.domElement.style.display = '';
   const verticalOffset = (height - dockTop) / 2;
@@ -2516,6 +2674,19 @@ function setupSessionInput(session) {
 document.querySelectorAll('[data-keycode]').forEach(button => button.addEventListener('click', () => {
   pressAndroidKey(Number(button.dataset.keycode));
 }));
+document.querySelectorAll('[data-fullscreen-keycode]').forEach(button => button.addEventListener('click', event => {
+  event.stopPropagation();
+  const session = sessions.get(fullscreenCardState?.device?.serial);
+  pressAndroidKey(Number(button.dataset.fullscreenKeycode), 0, session);
+  scheduleFullscreenControlsHide();
+}));
+fullscreenControlsToggle.addEventListener('click', event => {
+  event.stopPropagation();
+  showFullscreenControls();
+});
+for (const eventName of ['pointermove', 'pointerdown', 'keydown']) {
+  fullscreenControls.addEventListener(eventName, scheduleFullscreenControlsHide);
+}
 
 document.querySelector('#rotate-button').addEventListener('click', () => {
   const session = active;
@@ -2565,7 +2736,7 @@ fullscreenDialog.addEventListener('cancel', event => {
 });
 fullscreenDialog.addEventListener('close', restoreDeviceFullscreenPreview);
 document.addEventListener('fullscreenchange', () => {
-  if (fullscreenCardState && fullscreenDialog.open && document.fullscreenElement !== fullscreenDialog) {
+  if (fullscreenCardState && fullscreenDialog.open && document.fullscreenElement !== fullscreenPreviewHost) {
     closeDeviceFullscreen();
   } else {
     updateFullscreenPreviewLayout();
@@ -2575,9 +2746,10 @@ fullscreenPreviewHost.addEventListener('click', event => {
   const action = event.target.closest('[data-action]')?.dataset.action;
   const state = fullscreenCardState;
   if (!action || !state) return;
-  closeDeviceFullscreen();
-  if (action === 'pair') openPairDialog(state.device);
-  else if (action === 'view') startViewerAfterWake(state.device.serial);
+  if (action === 'pair') {
+    closeDeviceFullscreen();
+    openPairDialog(state.device);
+  } else if (action === 'view') startViewerAfterWake(state.device.serial);
   else if (action === 'connect') connectPairedDevice(state.device, event.target.closest('[data-action="connect"]'));
 });
 saveSettingsButton.addEventListener('click', saveDeviceSettings);
