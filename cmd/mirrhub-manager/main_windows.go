@@ -98,7 +98,7 @@ func findServerExecutable() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(filepath.Dir(executable), "mirrhub.exe")
+	path := filepath.Join(filepath.Dir(executable), "mirrhub-server.exe")
 	if _, err := os.Stat(path); err != nil {
 		return "", fmt.Errorf("找不到 MirrHub 服务程序：%s", path)
 	}

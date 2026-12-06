@@ -53,6 +53,7 @@ type Service struct {
 	lastConnectCheck time.Time
 	deviceInventory  []adb.Device
 	inventoryReady   bool
+	inventoryUpdated time.Time
 	deviceStatuses   map[string]cachedDeviceStatus
 	sessions         map[string]*session
 	captures         map[string]*captureSource
@@ -165,6 +166,8 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/devices/{serial}", s.deleteDevice)
 	mux.HandleFunc("GET /api/settings/concurrency", s.getConcurrencySettings)
 	mux.HandleFunc("PUT /api/settings/concurrency", s.putConcurrencySettings)
+	mux.HandleFunc("GET /api/settings/basic", s.getBasicSettings)
+	mux.HandleFunc("PUT /api/settings/basic", s.putBasicSettings)
 	mux.HandleFunc("GET /api/settings/language", s.getLanguageSettings)
 	mux.HandleFunc("PUT /api/settings/language", s.putLanguageSettings)
 	mux.HandleFunc("GET /api/devices/{serial}/status", s.deviceStatus)
@@ -459,6 +462,26 @@ func (s *Service) putConcurrencySettings(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"maxConcurrentSessions": request.MaxConcurrentSessions})
+}
+
+func (s *Service) getBasicSettings(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.settings.BasicSettings())
+}
+
+func (s *Service) putBasicSettings(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 2048)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	var request BasicSettings
+	if err := decoder.Decode(&request); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid basic settings"})
+		return
+	}
+	if err := s.settings.PutBasicSettings(request); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, s.settings.BasicSettings())
 }
 
 func (s *Service) getLanguageSettings(w http.ResponseWriter, _ *http.Request) {

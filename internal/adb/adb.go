@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -25,6 +26,7 @@ type Device struct {
 type Client struct {
 	path      string
 	helperJar string
+	serverMu  sync.Mutex
 }
 
 type MDNSService struct {
@@ -34,6 +36,48 @@ type MDNSService struct {
 }
 
 func New(path, helperJar string) *Client { return &Client{path: path, helperJar: helperJar} }
+
+// Prepare starts and verifies the ADB server before callers begin concurrent
+// device monitoring. This is particularly important during Windows logon:
+// track-devices and the first inventory poll otherwise race to start the same
+// daemon while the USB stack is still settling.
+func (c *Client) Prepare(ctx context.Context) error {
+	c.serverMu.Lock()
+	defer c.serverMu.Unlock()
+
+	var lastErr error
+	for attempt := 0; attempt < 6; attempt++ {
+		commandCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+		output, err := commandContext(commandCtx, c.path, "start-server").CombinedOutput()
+		cancel()
+		if err == nil {
+			verifyCtx, verifyCancel := context.WithTimeout(ctx, 4*time.Second)
+			verifyOutput, verifyErr := commandContext(verifyCtx, c.path, "devices", "-l").CombinedOutput()
+			verifyCancel()
+			if verifyErr == nil {
+				return nil
+			}
+			lastErr = fmt.Errorf("verify ADB server: %w: %s", verifyErr, strings.TrimSpace(string(verifyOutput)))
+		} else {
+			lastErr = fmt.Errorf("start ADB server: %w: %s", err, strings.TrimSpace(string(output)))
+		}
+
+		if attempt == 1 {
+			cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 3*time.Second)
+			_, _ = commandContext(cleanupCtx, c.path, "kill-server").CombinedOutput()
+			cleanupCancel()
+		}
+		delay := time.Duration(attempt+1) * 350 * time.Millisecond
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return fmt.Errorf("prepare ADB server: %w", ctx.Err())
+		case <-timer.C:
+		}
+	}
+	return lastErr
+}
 
 func (c *Client) List(ctx context.Context) ([]Device, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)

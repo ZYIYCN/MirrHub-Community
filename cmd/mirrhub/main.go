@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -48,6 +49,14 @@ func main() {
 	}
 
 	devices := adb.New(adbPath, env("MIRRHUB_CAPTURE_HELPER", "/usr/local/share/mirrhub/capture.jar"))
+	prepareCtx, prepareCancel := context.WithTimeout(context.Background(), 20*time.Second)
+	prepareErr := devices.Prepare(prepareCtx)
+	prepareCancel()
+	if prepareErr != nil {
+		logger.Printf("ADB startup check failed; background monitoring will keep retrying: %v", prepareErr)
+	} else {
+		logger.Printf("ADB server is ready")
+	}
 	maxSessions := envInt("MIRRHUB_MAX_SESSIONS", 12)
 	if maxSessions < 1 {
 		maxSessions = 1
@@ -89,6 +98,16 @@ func main() {
 	})
 	if err != nil {
 		logger.Fatal(err)
+	}
+	if runtime.GOOS == "windows" && command == "background" {
+		warmupCtx, warmupCancel := context.WithTimeout(context.Background(), 8*time.Second)
+		warmupErr := service.WarmWebRTCNetwork(warmupCtx)
+		warmupCancel()
+		if warmupErr != nil {
+			logger.Printf("WebRTC network preflight did not complete: %v", warmupErr)
+		} else {
+			logger.Printf("WebRTC UDP network preflight complete")
+		}
 	}
 	if stdioMode {
 		defer service.Close()

@@ -115,7 +115,10 @@ func (s *Service) updateDeviceInventory(devices []adb.Device) {
 
 func (s *Service) listDevices(ctx context.Context) ([]adb.Device, error) {
 	s.deviceMu.RLock()
-	if s.inventoryReady {
+	// A successful empty snapshot can become stale when MirrHub starts before
+	// the Windows USB/ADB stack is ready. Recheck an empty inventory so a page
+	// refresh can recover without physically unplugging the phone.
+	if s.inventoryReady && (len(s.deviceInventory) > 0 || time.Since(s.inventoryUpdated) < 2*time.Second) {
 		devices := append([]adb.Device(nil), s.deviceInventory...)
 		s.deviceMu.RUnlock()
 		return devices, nil
@@ -134,6 +137,7 @@ func (s *Service) storeDeviceInventory(devices []adb.Device) {
 	s.deviceMu.Lock()
 	s.deviceInventory = append(s.deviceInventory[:0], devices...)
 	s.inventoryReady = true
+	s.inventoryUpdated = time.Now()
 	s.deviceMu.Unlock()
 }
 

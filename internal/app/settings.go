@@ -15,6 +15,22 @@ const settingsVersion = 1
 
 const MaxConcurrentSessionsLimit = 64
 
+const (
+	LayoutModeScroll = "scroll"
+	LayoutModeTile   = "tile"
+	ControlModeMain  = "primary"
+	ControlModeAll   = "all"
+	MinScreenScale   = 50
+	MaxScreenScale   = 100
+)
+
+type BasicSettings struct {
+	MaxConcurrentSessions int    `json:"maxConcurrentSessions"`
+	LayoutMode            string `json:"layoutMode"`
+	ScreenScale           int    `json:"screenScale"`
+	ControlMode           string `json:"controlMode"`
+}
+
 type DeviceSettings struct {
 	MaxSize      int  `json:"maxSize"`
 	Bitrate      int  `json:"bitrate"`
@@ -54,6 +70,9 @@ type settingsFile struct {
 	PhoneEventCursors     map[string]PhoneEventCursor      `json:"phoneEventCursors,omitempty"`
 	MaxConcurrentSessions int                              `json:"maxConcurrentSessions,omitempty"`
 	Language              string                           `json:"language,omitempty"`
+	LayoutMode            string                           `json:"layoutMode,omitempty"`
+	ScreenScale           int                              `json:"screenScale,omitempty"`
+	ControlMode           string                           `json:"controlMode,omitempty"`
 }
 
 type SettingsStore struct {
@@ -66,6 +85,9 @@ type SettingsStore struct {
 	phoneEventCursors     map[string]PhoneEventCursor
 	maxConcurrentSessions int
 	language              string
+	layoutMode            string
+	screenScale           int
+	controlMode           string
 }
 
 func NewSettingsStore(path string, defaults DeviceSettings, defaultConcurrency ...int) (*SettingsStore, error) {
@@ -88,6 +110,9 @@ func NewSettingsStore(path string, defaults DeviceSettings, defaultConcurrency .
 		phoneEventCursors:     make(map[string]PhoneEventCursor),
 		maxConcurrentSessions: concurrency,
 		language:              "zh-CN",
+		layoutMode:            LayoutModeScroll,
+		screenScale:           MaxScreenScale,
+		controlMode:           ControlModeMain,
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -157,7 +182,62 @@ func NewSettingsStore(path string, defaults DeviceSettings, defaultConcurrency .
 	if saved.Language == "en" {
 		store.language = "en"
 	}
+	if saved.LayoutMode != "" {
+		if err := validateLayoutMode(saved.LayoutMode); err != nil {
+			return nil, fmt.Errorf("invalid saved layout mode: %w", err)
+		}
+		store.layoutMode = saved.LayoutMode
+	}
+	if saved.ScreenScale != 0 {
+		if err := validateScreenScale(saved.ScreenScale); err != nil {
+			return nil, fmt.Errorf("invalid saved screen scale: %w", err)
+		}
+		store.screenScale = saved.ScreenScale
+	}
+	if saved.ControlMode != "" {
+		if err := validateControlMode(saved.ControlMode); err != nil {
+			return nil, fmt.Errorf("invalid saved control mode: %w", err)
+		}
+		store.controlMode = saved.ControlMode
+	}
 	return store, nil
+}
+
+func (s *SettingsStore) BasicSettings() BasicSettings {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return BasicSettings{
+		MaxConcurrentSessions: s.maxConcurrentSessions,
+		LayoutMode:            s.layoutMode,
+		ScreenScale:           s.screenScale,
+		ControlMode:           s.controlMode,
+	}
+}
+
+func (s *SettingsStore) PutBasicSettings(settings BasicSettings) error {
+	if err := validateBasicSettings(settings); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	previous := BasicSettings{
+		MaxConcurrentSessions: s.maxConcurrentSessions,
+		LayoutMode:            s.layoutMode,
+		ScreenScale:           s.screenScale,
+		ControlMode:           s.controlMode,
+	}
+	s.maxConcurrentSessions = settings.MaxConcurrentSessions
+	s.layoutMode = settings.LayoutMode
+	s.screenScale = settings.ScreenScale
+	s.controlMode = settings.ControlMode
+	if err := s.persistLocked(); err != nil {
+		s.maxConcurrentSessions = previous.MaxConcurrentSessions
+		s.layoutMode = previous.LayoutMode
+		s.screenScale = previous.ScreenScale
+		s.controlMode = previous.ControlMode
+		return err
+	}
+	return nil
 }
 
 func (s *SettingsStore) Language() string {
@@ -500,6 +580,9 @@ func (s *SettingsStore) persistLocked() error {
 		PhoneEventCursors:     s.phoneEventCursors,
 		MaxConcurrentSessions: s.maxConcurrentSessions,
 		Language:              s.language,
+		LayoutMode:            s.layoutMode,
+		ScreenScale:           s.screenScale,
+		ControlMode:           s.controlMode,
 	}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode device settings: %w", err)
@@ -518,6 +601,40 @@ func (s *SettingsStore) persistLocked() error {
 func validateConcurrentSessions(limit int) error {
 	if limit < 1 || limit > MaxConcurrentSessionsLimit {
 		return fmt.Errorf("maxConcurrentSessions must be between 1 and %d", MaxConcurrentSessionsLimit)
+	}
+	return nil
+}
+
+func validateBasicSettings(settings BasicSettings) error {
+	if err := validateConcurrentSessions(settings.MaxConcurrentSessions); err != nil {
+		return err
+	}
+	if err := validateLayoutMode(settings.LayoutMode); err != nil {
+		return err
+	}
+	if err := validateScreenScale(settings.ScreenScale); err != nil {
+		return err
+	}
+	return validateControlMode(settings.ControlMode)
+}
+
+func validateLayoutMode(mode string) error {
+	if mode != LayoutModeScroll && mode != LayoutModeTile {
+		return errors.New("layoutMode must be scroll or tile")
+	}
+	return nil
+}
+
+func validateScreenScale(scale int) error {
+	if scale < MinScreenScale || scale > MaxScreenScale {
+		return fmt.Errorf("screenScale must be between %d and %d", MinScreenScale, MaxScreenScale)
+	}
+	return nil
+}
+
+func validateControlMode(mode string) error {
+	if mode != ControlModeMain && mode != ControlModeAll {
+		return errors.New("controlMode must be primary or all")
 	}
 	return nil
 }

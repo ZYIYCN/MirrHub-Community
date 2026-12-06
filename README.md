@@ -173,12 +173,15 @@ docker compose -f compose.yaml -f compose.linux-usb.yaml exec mirrhub adb device
 
 Windows 原生版本直接使用 Windows 网络栈和 USB 接口，不需要 Docker Desktop。它包含后台 MirrHub 服务、ADB、Android 采集 helper，以及内嵌管理网页的桌面窗口。
 
-1. 从 [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases) 下载匹配架构的 `windows-amd64` 或 `windows-arm64` ZIP 包，解压到长期使用的目录。
-2. 运行 `mirrhub-manager.exe`。窗口顶部显示服务状态，管理后台直接内嵌在窗口中。
-3. 需要登录 Windows 后自动启动时，勾选“Windows 登录时自动启动”。管理器会在登录后驻留系统托盘，右键 MirrHub 图标可打开窗口或完整退出服务。关闭窗口会隐藏到托盘；选择“退出 MirrHub”才会同时关闭管理器和后台服务。
-4. 手机开启 USB 调试并连接电脑，在手机上确认 USB 调试授权；Windows 可能需要先安装手机厂商提供的 ADB USB 驱动。也可在内嵌网页中扫描和配对无线设备。
+1. 从 [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases) 下载匹配架构的 ZIP 免安装包或 `setup.exe` 安装包。
+2. 免安装版：将 `windows-amd64` 或 `windows-arm64` ZIP 解压到长期使用的目录，运行 `mirrhub.exe`。该桌面程序管理同目录下的后台服务 `mirrhub-server.exe`，并在窗口中内嵌管理后台。
+3. 安装版：运行 `mirrhub-<版本>-windows-<架构>-setup.exe` 并按向导安装。安装后可从开始菜单或桌面快捷方式启动 MirrHub，也可在 Windows“已安装的应用”中卸载。
+4. 需要登录 Windows 后自动启动时，在桌面程序中勾选“Windows 登录时自动启动”。程序会在登录后驻留系统托盘，右键 MirrHub 图标可打开窗口或完整退出服务。关闭窗口会隐藏到托盘；选择“退出 MirrHub”会同时关闭桌面程序和后台服务。
+5. 手机开启 USB 调试并连接电脑，在手机上确认 USB 调试授权；Windows 可能需要先安装手机厂商提供的 ADB USB 驱动。也可在内嵌网页中扫描和配对无线设备。
 
-后台服务只监听本机 `localhost:17890`。用户数据和 ADB 配对密钥保存在 `%LOCALAPPDATA%\MirrHub`。桌面窗口依赖 Microsoft Edge WebView2 Runtime；如果启动时提示缺少运行时，请先安装该运行时。该版本适用于 Windows x64 和 ARM64；USB 驱动需与电脑上的 Windows 架构兼容。
+后台服务只监听本机 `localhost:17890`。用户数据和 ADB 配对密钥保存在 `%LOCALAPPDATA%\MirrHub`；卸载不会删除这些用户数据。桌面窗口依赖 Microsoft Edge WebView2 Runtime；如果启动时提示缺少运行时，请先安装该运行时。该版本适用于 Windows x64 和 ARM64；USB 驱动需与电脑上的 Windows 架构兼容。
+
+Windows 首次启动时，系统可能会询问是否允许 MirrHub 通过网络通信。请按需要允许专用网络访问，以便 WebRTC 接收手机画面；应用启动时会提前初始化网络连接，不必等到点击投屏。
 
 ## NAS 部署提示
 
@@ -258,7 +261,7 @@ docker image ls mirrhub
 
 ARM64 主机使用 `mirrhub-linux-arm64.tar`。两个手动构建归档中的镜像标签均为 `mirrhub:latest`，不再包含 commit SHA 或架构。手动构建产物只附在本次 Actions 运行中，保留 14 天；不会推送 GHCR，也不会加入 GitHub Release。正式发布仍只能由 `v*` 版本标签触发，发布产物文件名和归档内镜像标签均包含版本号，例如 `mirrhub-v1.0.0-linux-amd64.tar` 和 `ghcr.io/zyiycn/mirrhub:v1.0.0`。
 
-Windows 原生应用由单独的 **Build Windows applications** 工作流构建。手动运行该工作流会生成 `windows-amd64` 和 `windows-arm64` 两个可下载 ZIP 产物；创建并发布版本 Release 后，工作流会把带版本号的 Windows ZIP 附加到对应 Release。该流程不会改变 Docker 镜像构建和发布任务。
+Windows 原生应用由单独的 **Build Windows applications** 工作流构建。手动运行该工作流会为 `windows-amd64` 和 `windows-arm64` 各生成免安装 ZIP 与安装程序；创建并发布版本 Release 后，两种格式都会以带版本号的文件名附加到对应 Release。该流程不会改变 Docker 镜像构建和发布任务。
 
 ## 帮助与许可
 

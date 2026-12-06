@@ -43,6 +43,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.7.3 --yes --no-progress
+
       - name: Build Windows application bundle
         shell: pwsh
         env:
@@ -60,10 +64,10 @@ jobs:
           $dex = Join-Path $work 'dex'
           New-Item -ItemType Directory -Force -Path $package,$classes,$dex | Out-Null
 
-          go build -trimpath -ldflags='-H=windowsgui -s -w' -o (Join-Path $package 'mirrhub.exe') ./cmd/mirrhub
+          go build -trimpath -ldflags='-H=windowsgui -s -w' -o (Join-Path $package 'mirrhub-server.exe') ./cmd/mirrhub
           if ($LASTEXITCODE -ne 0) { throw 'MirrHub server build failed' }
           Push-Location cmd/mirrhub-manager
-          go build -trimpath -ldflags='-H=windowsgui -s -w' -o (Join-Path $package 'mirrhub-manager.exe') .
+          go build -trimpath -ldflags='-H=windowsgui -s -w' -o (Join-Path $package 'mirrhub.exe') .
           if ($LASTEXITCODE -ne 0) { throw 'MirrHub manager build failed' }
           Pop-Location
 
@@ -90,32 +94,42 @@ jobs:
           & jar cf (Join-Path $package 'capture.jar') -C $dex classes.dex
           if ($LASTEXITCODE -ne 0) { throw 'jar failed while packaging capture helper' }
 
-          Copy-Item LICENSE,THIRD_PARTY_NOTICES.md $package
+          Copy-Item LICENSE,THIRD_PARTY_NOTICES.md,cmd/mirrhub-manager/mirrhub.ico $package
           @'
-          MirrHub for Windows
+          MirrHub for Windows (portable)
 
           1. Extract this folder to a permanent location.
-          2. Run mirrhub-manager.exe.
-          3. The manager starts MirrHub and embeds the management page in its window.
-          4. Closing the window hides MirrHub in the Windows notification area. Right-click its icon to reopen the manager or fully exit the manager and service.
-          5. Enable “Windows 登录时自动启动” in the manager to launch MirrHub in the notification area at user logon.
+          2. Run mirrhub.exe. It starts mirrhub-server.exe and embeds the management page in its window.
+          3. Closing the window hides MirrHub in the Windows notification area. Right-click its icon to reopen the window or fully exit both programs.
+          4. Enable “Windows 登录时自动启动” to launch MirrHub in the notification area at user logon.
+          5. On first launch, allow MirrHub through the Windows network access prompt so WebRTC can receive the phone stream.
 
           The embedded page is available locally at http://localhost:17890/.
           USB debugging requires the Android USB driver for your phone and RSA authorization on the phone.
           Microsoft Edge WebView2 Runtime is required by the desktop manager.
           User settings and ADB pairing keys are stored under %LOCALAPPDATA%\MirrHub.
+
+          A separate setup.exe installer is also available for this architecture.
           '@ | Set-Content -Encoding UTF8 (Join-Path $package 'README-Windows.txt')
 
           $archive = "mirrhub-$($env:RELEASE_TAG)-windows-$($env:TARGET_ARCH).zip"
           Compress-Archive -Path (Join-Path $package '*') -DestinationPath $archive -Force
           "PACKAGE_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+          $installer = "mirrhub-$($env:RELEASE_TAG)-windows-$($env:TARGET_ARCH)-setup.exe"
+          $installArchitecture = if ($env:TARGET_ARCH -eq 'arm64') { 'arm64' } else { 'x64compatible' }
+          iscc.exe "/DProductVersion=$($env:RELEASE_TAG)" "/DTargetArch=$($env:TARGET_ARCH)" "/DInstallArchitecture=$installArchitecture" "/DPayloadDir=$package" "/DOutputDir=$((Get-Location).Path)" "/O$((Get-Location).Path)" "/Fmirrhub-$($env:RELEASE_TAG)-windows-$($env:TARGET_ARCH)-setup" windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed' }
+          "INSTALLER_ARCHIVE=$installer" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Upload downloadable Windows application
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: mirrhub-windows-${{ matrix.arch }}
-          path: mirrhub-manual-windows-${{ matrix.arch }}.zip
+          path: |
+            mirrhub-manual-windows-${{ matrix.arch }}.zip
+            mirrhub-manual-windows-${{ matrix.arch }}-setup.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -125,4 +139,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
         shell: pwsh
-        run: gh release upload $env:RELEASE_TAG $env:PACKAGE_ARCHIVE --repo $env:GITHUB_REPOSITORY --clobber
+        run: gh release upload $env:RELEASE_TAG $env:PACKAGE_ARCHIVE $env:INSTALLER_ARCHIVE --repo $env:GITHUB_REPOSITORY --clobber

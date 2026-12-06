@@ -46,6 +46,7 @@ var (
 	comctl32Tray          = windows.NewLazySystemDLL("comctl32.dll")
 	shell32Tray           = windows.NewLazySystemDLL("shell32.dll")
 	procShowWindow        = user32Tray.NewProc("ShowWindow")
+	procSendMessage       = user32Tray.NewProc("SendMessageW")
 	procSetForeground     = user32Tray.NewProc("SetForegroundWindow")
 	procGetCursorPos      = user32Tray.NewProc("GetCursorPos")
 	procPostMessage       = user32Tray.NewProc("PostMessageW")
@@ -109,6 +110,13 @@ func installTray(webview webview2.WebView, api *managerAPI) (*trayWindowState, e
 	if err := state.loadIcon(); err != nil {
 		return nil, err
 	}
+	const (
+		wmSetIcon = 0x0080
+		iconSmall = 0
+		iconBig   = 1
+	)
+	_, _, _ = procSendMessage.Call(window, wmSetIcon, iconSmall, state.icon)
+	_, _, _ = procSendMessage.Call(window, wmSetIcon, iconBig, state.icon)
 	state.menu, _, _ = procCreatePopupMenu.Call()
 	if state.menu == 0 {
 		state.cleanup()
