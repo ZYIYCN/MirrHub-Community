@@ -1244,6 +1244,16 @@ function cardDisplaySize(object, cardHeight, phoneLayout) {
   return {cardWidth, rotateLandscapeVideo};
 }
 
+function carouselSpacingMetrics(width) {
+  const screenScale = basicSettings.screenScale / 100;
+  const baseGap = Math.max(32, width * 0.025);
+  const baseMinimumSpacing = Math.min(width < 640 ? 290 : 400, Math.max(230, width * 0.3));
+  return {
+    gap: Math.max(16, baseGap * screenScale),
+    minimumSpacing: Math.max(115, baseMinimumSpacing * screenScale)
+  };
+}
+
 function layoutTileGrid({width, phoneLayout, cardHeight}) {
   carouselRenderer.domElement.style.display = 'none';
   if (carouselWebGLRenderer) carouselWebGLRenderer.domElement.style.display = 'none';
@@ -1330,8 +1340,7 @@ function layoutCarousel() {
     const projectedFactor = Math.max(0.72, Math.abs(Math.cos(angle)));
     return {offset, magnitude, scale, halfWidth: cardWidth * scale * projectedFactor / 2};
   });
-  const gap = Math.max(32, width * 0.025);
-  const minimumSpacing = Math.min(width < 640 ? 290 : 400, Math.max(230, width * 0.3));
+  const {gap, minimumSpacing} = carouselSpacingMetrics(width);
   const spacings = metrics.slice(0, -1).map((metric, index) => Math.max(minimumSpacing, metric.halfWidth + metrics[index + 1].halfWidth + gap));
   const anchor = Math.min(metrics.length - 1, Math.floor(continuousCenter));
   const nextAnchor = Math.min(metrics.length - 1, anchor + 1);
@@ -1351,7 +1360,12 @@ function layoutCarousel() {
     // At the center rotation is exactly zero; every card turns continuously
     // with the drag and side cards face inward toward the center.
     object.position.set(rawPositions[index] - interpolatedCenter, verticalOffset, -magnitude * 48);
-    object.element.style.boxShadow = `0 ${18 + 6 * shadowProgress}px ${48 + 14 * shadowProgress}px rgba(0,0,0,${0.28 + 0.08 * shadowProgress})`;
+    object.element.style.boxShadow = [
+      `0 ${26 + 10 * shadowProgress}px ${68 + 28 * shadowProgress}px rgba(0,0,0,${0.52 + 0.1 * shadowProgress})`,
+      `0 0 ${28 + 24 * shadowProgress}px rgba(83,141,230,${0.08 + 0.1 * shadowProgress})`,
+      'inset 0 1px 0 rgba(255,255,255,.2)',
+      'inset 1px 0 0 rgba(255,255,255,.06)'
+    ].join(',');
     object.element.classList.toggle('center-card', index === centerIndex);
     object.element.style.pointerEvents = magnitude <= 2 ? 'auto' : 'none';
   });
@@ -1385,9 +1399,8 @@ function carouselScale(magnitude) {
 
 function carouselSpread(width = galleryViewport.clientWidth) {
   const center = carouselObjects[centerIndex];
-  if (!center) return Math.max(230, width * 0.3);
-  const gap = Math.max(32, width * 0.025);
-  const minimumSpacing = Math.min(width < 640 ? 290 : 400, Math.max(230, width * 0.3));
+  const {gap, minimumSpacing} = carouselSpacingMetrics(width);
+  if (!center) return minimumSpacing;
   const centerHalf = center.element.offsetWidth / 2;
   const step = neighborIndex => {
     const neighbor = carouselObjects[neighborIndex];
