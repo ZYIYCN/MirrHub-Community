@@ -266,4 +266,4 @@ The native Windows applications are built by the separate **Build Windows applic
 - Issues: [GitHub Issues](https://github.com/ZYIYCN/MirrHub/issues)
 - Releases: [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases)
 - License: MIT; see [LICENSE](LICENSE)
-- Third-party notices: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The interface glass effect uses NaughtyDuk's [liquidGL](https://github.com/naughtyduk/liquidGL), distributed under the MIT License. MirrHub does not include the demo assets excluded by liquidGL's upstream license.
+- Third-party notices: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Interface icons use [Lucide](https://github.com/lucide-icons/lucide), distributed under the ISC License.
