@@ -57,3 +57,5 @@ jobs:
             manual-build-artifacts/mirrhub-linux-arm64.tar
           if-no-files-found: error
           retention-days: 14
+
+# 手动触发多架构镜像构建并上传 tar 产物
