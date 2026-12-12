@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"slices"
@@ -69,6 +70,7 @@ type Service struct {
 type session struct {
 	id        string
 	serial    string
+	logger    *log.Logger
 	track     *webrtc.TrackLocalStaticRTP
 	rtpSender *webrtc.RTPSender
 	peer      *webrtc.PeerConnection
@@ -80,13 +82,24 @@ type session struct {
 	message   string
 	close     sync.Once
 
-	videoQueueMu       sync.Mutex
-	videoQueue         chan *sharedVideoFrame
-	videoActive        bool
-	videoNeedsKeyframe bool
-	videoWriterOnce    sync.Once
-	audioQueue         chan []byte
-	audioWriterOnce    sync.Once
+	videoQueueMu               sync.Mutex
+	videoQueue                 chan *sharedVideoFrame
+	videoActive                bool
+	videoNeedsKeyframe         bool
+	videoQueueOverflowEvents   uint64
+	videoQueueDroppedFrames    uint64
+	videoAwaitingKeyframeDrops uint64
+	videoQueueResetDrops       uint64
+	videoQueueHighWater        int
+	videoKeyframeWaitStarted   time.Time
+	videoKeyframeRecoveries    uint64
+	videoKeyframeWaitTotal     time.Duration
+	videoKeyframeWaitMax       time.Duration
+	videoWriterOnce            sync.Once
+	audioQueue                 chan []byte
+	audioWriterOnce            sync.Once
+	rtcpPLI                    uint64
+	rtcpFIR                    uint64
 
 	controlMu   sync.Mutex
 	controlData *webrtc.DataChannel
@@ -102,6 +115,63 @@ type sessionRequest struct {
 type sessionResponse struct {
 	ID     string `json:"id"`
 	Answer string `json:"answer"`
+}
+
+type browserVideoDiagnostics struct {
+	WindowMs                       float64                  `json:"windowMs"`
+	StatsAvailable                 bool                     `json:"statsAvailable"`
+	Width                          int                      `json:"width"`
+	Height                         int                      `json:"height"`
+	ReadyState                     int                      `json:"readyState"`
+	NetworkState                   int                      `json:"networkState"`
+	CurrentTime                    float64                  `json:"currentTime"`
+	PlaybackEvent                  string                   `json:"playbackEvent"`
+	FramesPerSecond                float64                  `json:"framesPerSecond"`
+	FramesReceived                 uint64                   `json:"framesReceived"`
+	FramesDecoded                  uint64                   `json:"framesDecoded"`
+	FramesDropped                  uint64                   `json:"framesDropped"`
+	DecodedPerWindow               uint64                   `json:"decodedPerWindow"`
+	DroppedPerWindow               uint64                   `json:"droppedPerWindow"`
+	KeyFramesDecoded               uint64                   `json:"keyFramesDecoded"`
+	PacketsReceivedPerWindow       uint64                   `json:"packetsReceivedPerWindow"`
+	PacketsLost                    int64                    `json:"packetsLost"`
+	PacketsLostPerWindow           int64                    `json:"packetsLostPerWindow"`
+	BytesReceivedPerSecond         float64                  `json:"bytesReceivedPerSecond"`
+	JitterMs                       float64                  `json:"jitterMs"`
+	JitterBufferAverageMs          float64                  `json:"jitterBufferAverageMs"`
+	JitterBufferTargetAverageMs    float64                  `json:"jitterBufferTargetAverageMs"`
+	DecodeAverageMs                float64                  `json:"decodeAverageMs"`
+	AssemblyAverageMs              float64                  `json:"assemblyAverageMs"`
+	ProcessingAverageMs            float64                  `json:"processingAverageMs"`
+	InterFrameAverageMs            float64                  `json:"interFrameAverageMs"`
+	FreezeCount                    uint64                   `json:"freezeCount"`
+	FreezeCountPerWindow           uint64                   `json:"freezeCountPerWindow"`
+	TotalFreezeDurationMs          float64                  `json:"totalFreezeDurationMs"`
+	NackCountPerWindow             uint64                   `json:"nackCountPerWindow"`
+	PliCountPerWindow              uint64                   `json:"pliCountPerWindow"`
+	FirCountPerWindow              uint64                   `json:"firCountPerWindow"`
+	RoundTripTimeMs                float64                  `json:"roundTripTimeMs"`
+	VideoFrameCallbacksPerSecond   float64                  `json:"videoFrameCallbacksPerSecond"`
+	VideoFrameGapMaxMs             float64                  `json:"videoFrameGapMaxMs"`
+	VideoProcessingAverageMs       float64                  `json:"videoProcessingAverageMs"`
+	ReceiveToPresentationAverageMs float64                  `json:"receiveToPresentationAverageMs"`
+	PresentationLeadAverageMs      float64                  `json:"presentationLeadAverageMs"`
+	SlowFrameEvents                []browserFrameDelayEvent `json:"slowFrameEvents,omitempty"`
+	DecoderImplementation          string                   `json:"decoderImplementation"`
+	PowerEfficient                 *bool                    `json:"powerEfficient"`
+}
+
+type browserFrameDelayEvent struct {
+	GapMs                 float64 `json:"gapMs"`
+	NowMs                 float64 `json:"nowMs"`
+	MediaTime             float64 `json:"mediaTime"`
+	PresentedFrames       uint64  `json:"presentedFrames"`
+	Width                 int     `json:"width"`
+	Height                int     `json:"height"`
+	ProcessingDurationMs  float64 `json:"processingDurationMs"`
+	ReceiveTimeMs         float64 `json:"receiveTimeMs"`
+	PresentationTimeMs    float64 `json:"presentationTimeMs"`
+	ExpectedDisplayTimeMs float64 `json:"expectedDisplayTimeMs"`
 }
 
 func New(cfg Config) (*Service, error) {
@@ -168,6 +238,10 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/settings/concurrency", s.putConcurrencySettings)
 	mux.HandleFunc("GET /api/settings/basic", s.getBasicSettings)
 	mux.HandleFunc("PUT /api/settings/basic", s.putBasicSettings)
+	mux.HandleFunc("GET /api/settings/wallpapers", s.getWallpapers)
+	mux.HandleFunc("GET /api/settings/wallpapers/{orientation}", s.serveWallpaper)
+	mux.HandleFunc("POST /api/settings/wallpapers/{orientation}", s.putWallpaper)
+	mux.HandleFunc("DELETE /api/settings/wallpapers/{orientation}", s.deleteWallpaper)
 	mux.HandleFunc("GET /api/settings/language", s.getLanguageSettings)
 	mux.HandleFunc("PUT /api/settings/language", s.putLanguageSettings)
 	mux.HandleFunc("GET /api/devices/{serial}/status", s.deviceStatus)
@@ -186,6 +260,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /api/devices/{serial}/email-recipient/test", s.testEmailRecipient)
 	mux.HandleFunc("POST /api/sessions", s.createSession)
 	mux.HandleFunc("GET /api/sessions/{id}", s.getSession)
+	mux.HandleFunc("POST /api/sessions/{id}/diagnostics", s.sessionVideoDiagnostics)
 	mux.HandleFunc("DELETE /api/sessions/{id}", s.deleteSession)
 	mux.HandleFunc("POST /api/sessions/{id}/close", s.closeSessionBeacon)
 	if s.cfg.MCPToken != "" {
@@ -255,7 +330,7 @@ func (s *Service) asset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	file := name
-	if name == "three.module.js" || name == "three.core.js" || name == "CSS3DRenderer.js"  {
+	if name == "three.module.js" || name == "three.core.js" || name == "CSS3DRenderer.js" {
 		file = "vendor/" + name
 	}
 	data, err := s.cfg.WebFiles.ReadFile(file)
@@ -276,7 +351,7 @@ func (s *Service) asset(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) iconAsset(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	if !strings.HasSuffix(name, ".svg") || strings.ContainsAny(name, `/\\`) {
+	if (!strings.HasSuffix(name, ".svg") && !strings.HasSuffix(name, ".png")) || strings.ContainsAny(name, `/\\`) {
 		http.NotFound(w, r)
 		return
 	}
@@ -285,7 +360,11 @@ func (s *Service) iconAsset(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	if strings.HasSuffix(name, ".svg") {
+		w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	} else {
+		w.Header().Set("Content-Type", "image/png")
+	}
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(data)
 }
@@ -523,13 +602,16 @@ func (s *Service) knownDevice(ctx context.Context, serial string) (bool, error) 
 }
 
 func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
+	requestStarted := time.Now()
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	var request sessionRequest
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Serial == "" || request.Offer == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "serial and SDP offer are required"})
 		return
 	}
+	devicesStarted := time.Now()
 	devices, err := s.cfg.ADB.List(r.Context())
+	devicesDuration := time.Since(devicesStarted)
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
 		return
@@ -546,7 +628,9 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	quality := s.settings.Get(request.Serial)
+	displayStarted := time.Now()
 	display, err := s.captureDisplay(r.Context(), request.Serial, false)
+	displayDuration := time.Since(displayStarted)
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": err.Error()})
 		return
@@ -647,23 +731,30 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 			}
 		})
 	})
+	remoteDescriptionStarted := time.Now()
 	if err = peer.SetRemoteDescription(offer); err != nil {
 		_ = peer.Close()
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "could not accept browser offer"})
 		return
 	}
+	remoteDescriptionDuration := time.Since(remoteDescriptionStarted)
+	answerStarted := time.Now()
 	answer, err := peer.CreateAnswer(nil)
 	if err != nil {
 		_ = peer.Close()
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not create WebRTC answer"})
 		return
 	}
+	answerDuration := time.Since(answerStarted)
 	gatheringComplete := webrtc.GatheringCompletePromise(peer)
+	localDescriptionStarted := time.Now()
 	if err = peer.SetLocalDescription(answer); err != nil {
 		_ = peer.Close()
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not set WebRTC answer"})
 		return
 	}
+	setLocalDescriptionDuration := time.Since(localDescriptionStarted)
+	iceGatherStarted := time.Now()
 	select {
 	case <-gatheringComplete:
 	case <-r.Context().Done():
@@ -675,6 +766,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	iceGatherDuration := time.Since(iceGatherStarted)
 	id, err := newID()
 	if err != nil {
 		_ = peer.Close()
@@ -683,7 +775,7 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	current = &session{
-		id: id, serial: request.Serial, track: track, rtpSender: rtpSender,
+		id: id, serial: request.Serial, logger: s.cfg.Logger, track: track, rtpSender: rtpSender,
 		peer: peer, ctx: ctx, cancel: cancel, status: "connecting",
 		videoQueue: make(chan *sharedVideoFrame, videoQueueCapacity),
 		audioQueue: make(chan []byte, audioQueueCapacity),
@@ -715,6 +807,14 @@ func (s *Service) createSession(w http.ResponseWriter, r *http.Request) {
 	source.addViewer(current)
 	s.sessions[id] = current
 	s.mu.Unlock()
+	if s.cfg.Logger != nil {
+		s.cfg.Logger.Printf("session %s device=%s stage=webrtc-signaling totalMs=%d adbListMs=%d displayInfoMs=%d setRemoteDescriptionMs=%d createAnswerMs=%d setLocalDescriptionMs=%d iceGatherMs=%d dimensions=%dx%d bitrate=%d maxFps=%d h264Fmtp=%q audioEnabled=%t",
+			id, request.Serial, time.Since(requestStarted).Milliseconds(), devicesDuration.Milliseconds(),
+			displayDuration.Milliseconds(), remoteDescriptionDuration.Milliseconds(), answerDuration.Milliseconds(),
+			setLocalDescriptionDuration.Milliseconds(), iceGatherDuration.Milliseconds(), display.Width,
+			display.Height, quality.Bitrate, quality.MaxFPS,
+			"level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f", quality.AudioEnabled)
+	}
 	s.attachAISessionToCapture(source)
 	current.startAudioWriter()
 	go current.readRTCP()
@@ -773,6 +873,59 @@ func (s *Service) getSession(w http.ResponseWriter, r *http.Request) {
 		"peerState": current.peer.ConnectionState().String(),
 		"iceState":  current.peer.ICEConnectionState().String(),
 	})
+}
+
+func (s *Service) sessionVideoDiagnostics(w http.ResponseWriter, r *http.Request) {
+	current := s.findSession(r.PathValue("id"))
+	if current == nil {
+		http.Error(w, "session not found", http.StatusNotFound)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	var report browserVideoDiagnostics
+	if err := json.NewDecoder(r.Body).Decode(&report); err != nil {
+		http.Error(w, "invalid video diagnostics", http.StatusBadRequest)
+		return
+	}
+	if report.WindowMs < 0 || report.WindowMs > 10000 || report.Width < 0 || report.Width > 16384 || report.Height < 0 || report.Height > 16384 || len(report.DecoderImplementation) > 128 || len(report.PlaybackEvent) > 32 || len(report.SlowFrameEvents) > 16 {
+		http.Error(w, "video diagnostics out of range", http.StatusBadRequest)
+		return
+	}
+	values := []float64{
+		report.WindowMs, report.CurrentTime, report.FramesPerSecond, report.BytesReceivedPerSecond,
+		report.JitterMs, report.JitterBufferAverageMs, report.JitterBufferTargetAverageMs,
+		report.DecodeAverageMs, report.AssemblyAverageMs, report.ProcessingAverageMs,
+		report.InterFrameAverageMs, report.TotalFreezeDurationMs, report.RoundTripTimeMs,
+		report.VideoFrameCallbacksPerSecond, report.VideoFrameGapMaxMs,
+		report.VideoProcessingAverageMs, report.ReceiveToPresentationAverageMs,
+		report.PresentationLeadAverageMs,
+	}
+	for _, value := range values {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			http.Error(w, "video diagnostics contain a non-finite value", http.StatusBadRequest)
+			return
+		}
+	}
+	for _, event := range report.SlowFrameEvents {
+		eventValues := []float64{event.GapMs, event.NowMs, event.MediaTime, event.ProcessingDurationMs, event.ReceiveTimeMs, event.PresentationTimeMs, event.ExpectedDisplayTimeMs}
+		for _, value := range eventValues {
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				http.Error(w, "video frame diagnostics contain a non-finite value", http.StatusBadRequest)
+				return
+			}
+		}
+		if event.GapMs < 0 || event.Width < 0 || event.Width > 16384 || event.Height < 0 || event.Height > 16384 {
+			http.Error(w, "video frame diagnostics out of range", http.StatusBadRequest)
+			return
+		}
+	}
+	if s.cfg.Logger != nil {
+		encoded, err := json.Marshal(report)
+		if err == nil {
+			s.cfg.Logger.Printf("session %s device=%s stage=browser-webrtc-stats %s", current.id, current.serial, encoded)
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Service) deleteSession(w http.ResponseWriter, r *http.Request) {

@@ -83,6 +83,7 @@ public final class Main {
             if (!controlSocketName.matches("[A-Za-z0-9._-]{1,96}")) {
                 throw new IllegalArgumentException("invalid control socket name");
             }
+            logDeviceInfo();
             Class.forName("android.os.Looper").getMethod("prepare").invoke(null);
             capture(sourceWidth, sourceHeight, layerStack, outputWidth, outputHeight, bitrate, maxFps,
                     audioEnabled, controlSocketName);
@@ -183,7 +184,9 @@ public final class Main {
             Class<?> binderClass = Class.forName("android.os.IBinder");
             Class<?> rectClass = Class.forName("android.graphics.Rect");
 
+            long encoderSetupStartedNs = System.nanoTime();
             EncoderConfig encoder = configureEncoder(codecClass, formatClass, outputWidth, outputHeight, bitrate, maxFps);
+            logStage("encoder-configure", System.nanoTime() - encoderSetupStartedNs);
             codec = encoder.codec;
             outputWidth = encoder.width;
             outputHeight = encoder.height;
@@ -194,6 +197,7 @@ public final class Main {
             inputSurface = codecClass.getMethod("createInputSurface").invoke(codec);
 
             Class<?> surfaceControl = Class.forName("android.view.SurfaceControl");
+            long displaySetupStartedNs = System.nanoTime();
             try {
                 virtualDisplay = createMirroringDisplay(outputWidth, outputHeight, inputSurface);
                 if (virtualDisplay == null) {
@@ -201,7 +205,10 @@ public final class Main {
                 }
                 System.err.println(TAG + ": using auto-mirroring virtual display API");
             } catch (Throwable displayManagerError) {
+                System.err.println(TAG + ": DisplayManager mirror capture failed: " + rootCause(displayManagerError));
+                System.err.flush();
                 try {
+                    long surfaceControlStartedNs = System.nanoTime();
                     displayToken = surfaceControl.getMethod("createDisplay", String.class, boolean.class)
                             .invoke(null, "MirrHub", false);
                     Object sourceRect = rectClass.getConstructor(int.class, int.class, int.class, int.class)
@@ -220,6 +227,7 @@ public final class Main {
                     } finally {
                         surfaceControl.getMethod("closeTransaction").invoke(null);
                     }
+                    logStage("surface-control-mirror-setup", System.nanoTime() - surfaceControlStartedNs);
                     System.err.println(TAG + ": using SurfaceControl display API");
                 } catch (Throwable surfaceControlError) {
                     surfaceControlError.addSuppressed(displayManagerError);
@@ -227,7 +235,10 @@ public final class Main {
                 }
             }
 
+            logStage("display-capture-setup", System.nanoTime() - displaySetupStartedNs);
+            long codecStartStartedNs = System.nanoTime();
             codecClass.getMethod("start").invoke(codec);
+            logStage("media-codec-start", System.nanoTime() - codecStartStartedNs);
             codecStarted = true;
             activeVideoCodec = codec;
             displayWatcher = new DisplayWatcher(context, videoOutput, sourceWidth, sourceHeight);
@@ -257,7 +268,7 @@ public final class Main {
                     writeAudioError(videoOutput, audioError);
                 }
             }
-            drain(codecClass, codec, videoOutput);
+            drain(codecClass, codec, videoOutput, maxFps);
         } finally {
             audioRunning.set(false);
             if (controlSocket != null) {
@@ -615,7 +626,17 @@ public final class Main {
             setInteger.invoke(format, "color-format", COLOR_FORMAT_SURFACE);
             setInteger.invoke(format, "bitrate", bitrate);
             setInteger.invoke(format, "frame-rate", frameRate);
-            setInteger.invoke(format, "i-frame-interval", 1);
+            setInteger.invoke(format, "i-frame-interval", 5);
+            int sdk = sdkInt();
+            boolean latencyHintSet = sdk >= 26 && setIntegerIfAvailable(formatClass, format, "latency", 1);
+            boolean maxFpsHintSet = frameRate <= 0
+                    || setFloatIfAvailable(formatClass, format, "max-fps-to-encoder", (float) frameRate);
+            System.err.println(TAG + ": encoder low-latency hints sdk=" + sdk
+                    + " priority=0 applied=false"
+                    + " latency=1 applied=" + latencyHintSet
+                    + " max-fps-to-encoder=" + frameRate + " applied=" + maxFpsHintSet
+                    + " i-frame-interval=5s");
+            System.err.flush();
             int encodeFlag = codecClass.getField("CONFIGURE_FLAG_ENCODE").getInt(null);
             codecClass.getMethod("configure", formatClass, Class.forName("android.view.Surface"),
                     Class.forName("android.media.MediaCrypto"), int.class)
@@ -681,6 +702,7 @@ public final class Main {
     private static Object createMirroringDisplay(int width, int height, Object surface) throws Exception {
         Object context = getShellContext();
         Class<?> surfaceClass = Class.forName("android.view.Surface");
+        long legacyStartedNs = System.nanoTime();
         try {
             Class<?> globalClass = Class.forName("android.hardware.display.DisplayManagerGlobal");
             Object global = globalClass.getDeclaredMethod("getInstance").invoke(null);
@@ -691,7 +713,12 @@ public final class Main {
             System.err.println(TAG + ": using DisplayManager mirror-display API");
             return virtualDisplay;
         } catch (NoSuchMethodException unavailable) {
+            logStage("display-manager-legacy-unavailable", System.nanoTime() - legacyStartedNs);
             System.err.println(TAG + ": legacy mirror-display overload unavailable; using config-based API");
+        } catch (Exception error) {
+            logStage("display-manager-legacy-failed", System.nanoTime() - legacyStartedNs);
+            System.err.println(TAG + ": legacy DisplayManager mirror failed: " + rootCause(error));
+            throw error;
         }
 
         Class<?> contextClass = Class.forName("android.content.Context");
@@ -708,7 +735,16 @@ public final class Main {
         int autoMirror = displayManagerClass.getField("VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR").getInt(null);
         // AUTO_MIRROR captures the default display. The ordinary zero-flag virtual display
         // owns a new empty layer stack and produces a blank stream.
-        return create.invoke(displayManager, "MirrHub", width, height, 160, surface, autoMirror);
+        long configStartedNs = System.nanoTime();
+        try {
+            Object virtualDisplay = create.invoke(displayManager, "MirrHub", width, height, 160, surface, autoMirror);
+            logStage("display-manager-config-mirror", System.nanoTime() - configStartedNs);
+            return virtualDisplay;
+        } catch (Exception error) {
+            logStage("display-manager-config-mirror-failed", System.nanoTime() - configStartedNs);
+            System.err.println(TAG + ": config-based DisplayManager mirror failed: " + rootCause(error));
+            throw error;
+        }
     }
 
     static void normalizeShellAttribution(Object context) {
@@ -802,11 +838,13 @@ public final class Main {
         return shellContext;
     }
 
-    private static void setIntegerIfAvailable(Class<?> formatClass, Object format, String key, int value) {
+    private static boolean setIntegerIfAvailable(Class<?> formatClass, Object format, String key, int value) {
         try {
             formatClass.getMethod("setInteger", String.class, int.class).invoke(format, key, value);
+            return true;
         } catch (Throwable ignored) {
             // Optional encoder hints vary by Android release and codec.
+            return false;
         }
     }
 
@@ -818,11 +856,13 @@ public final class Main {
         }
     }
 
-    private static void setFloatIfAvailable(Class<?> formatClass, Object format, String key, float value) {
+    private static boolean setFloatIfAvailable(Class<?> formatClass, Object format, String key, float value) {
         try {
             formatClass.getMethod("setFloat", String.class, float.class).invoke(format, key, value);
+            return true;
         } catch (Throwable ignored) {
             // Optional encoder hints vary by Android release and codec.
+            return false;
         }
     }
 
@@ -834,7 +874,29 @@ public final class Main {
         }
     }
 
-    private static void drain(Class<?> codecClass, Object codec, FileOutputStream output) throws Exception {
+    private static void logDeviceInfo() {
+        try {
+            Class<?> buildClass = Class.forName("android.os.Build");
+            Class<?> versionClass = Class.forName("android.os.Build$VERSION");
+            System.err.println(TAG + ": device-info manufacturer=" + buildClass.getField("MANUFACTURER").get(null)
+                    + " brand=" + buildClass.getField("BRAND").get(null)
+                    + " model=" + buildClass.getField("MODEL").get(null)
+                    + " device=" + buildClass.getField("DEVICE").get(null)
+                    + " androidRelease=" + versionClass.getField("RELEASE").get(null)
+                    + " sdkInt=" + versionClass.getField("SDK_INT").get(null));
+            System.err.flush();
+        } catch (Throwable error) {
+            System.err.println(TAG + ": device-info unavailable: " + rootCause(error));
+        }
+    }
+
+    private static void logStage(String stage, long durationNs) {
+        System.err.println(TAG + ": stage=" + stage + " durationMs="
+                + String.format(java.util.Locale.ROOT, "%.2f", durationNs / 1000000d));
+        System.err.flush();
+    }
+
+    private static void drain(Class<?> codecClass, Object codec, FileOutputStream output, int maxFps) throws Exception {
         Class<?> bufferInfoClass = Class.forName("android.media.MediaCodec$BufferInfo");
         Object bufferInfo = bufferInfoClass.getConstructor().newInstance();
         Method dequeue = codecClass.getMethod("dequeueOutputBuffer", bufferInfoClass, long.class);
@@ -847,10 +909,53 @@ public final class Main {
         boolean firstVideoBufferLogged = false;
         int encodedFrameCount = 0;
         byte[] codecConfig = new byte[0];
+        long statsStartedNs = System.nanoTime();
+        long lastPtsUs = -1L;
+        long lastOutputReadyNs = -1L;
+        long dequeueWaitSinceFrameNs = 0L;
+        long lastFrameWriteDurationNs = 0L;
+        long frameSequence = 0L;
+        long noOutputPollsSinceFrame = 0L;
+        long windowPollCount = 0L;
+        long windowPollNs = 0L;
+        long windowMaxPollNs = 0L;
+        long windowFrames = 0L;
+        long windowKeyframes = 0L;
+        long windowBytes = 0L;
+        long windowPtsDeltaUs = 0L;
+        long windowMaxPtsDeltaUs = 0L;
+        long windowLateFrames = 0L;
+        long windowPtsRegressions = 0L;
+        long windowCopyNs = 0L;
+        long windowWriteNs = 0L;
+        long windowMaxWriteNs = 0L;
+        long nextStatsNs = statsStartedNs + 1000000000L;
 
         while (!Thread.currentThread().isInterrupted()) {
+            long pollStartedNs = System.nanoTime();
             int index = (Integer) dequeue.invoke(codec, bufferInfo, 100000L);
+            long pollDurationNs = System.nanoTime() - pollStartedNs;
+            windowPollCount++;
+            windowPollNs += pollDurationNs;
+            windowMaxPollNs = Math.max(windowMaxPollNs, pollDurationNs);
+            dequeueWaitSinceFrameNs += pollDurationNs;
             if (index == INFO_TRY_AGAIN_LATER || index == INFO_OUTPUT_BUFFERS_CHANGED) {
+                if (index == INFO_TRY_AGAIN_LATER) {
+                    noOutputPollsSinceFrame++;
+                }
+                long nowNs = System.nanoTime();
+                if (nowNs >= nextStatsNs) {
+                    logVideoStats(nowNs - statsStartedNs, windowPollCount, windowPollNs, windowMaxPollNs,
+                            windowFrames, windowKeyframes, windowBytes, windowPtsDeltaUs,
+                            windowMaxPtsDeltaUs, windowLateFrames, windowPtsRegressions,
+                            windowCopyNs, windowWriteNs, windowMaxWriteNs);
+                    statsStartedNs = nowNs;
+                    nextStatsNs = nowNs + 1000000000L;
+                    windowPollCount = windowPollNs = windowMaxPollNs = 0L;
+                    windowFrames = windowKeyframes = windowBytes = 0L;
+                    windowPtsDeltaUs = windowMaxPtsDeltaUs = windowLateFrames = windowPtsRegressions = 0L;
+                    windowCopyNs = windowWriteNs = windowMaxWriteNs = 0L;
+                }
                 continue;
             }
             if (index == INFO_OUTPUT_FORMAT_CHANGED) {
@@ -871,6 +976,7 @@ public final class Main {
                 int size = sizeField.getInt(bufferInfo);
                 int offset = offsetField.getInt(bufferInfo);
                 int flags = flagsField.getInt(bufferInfo);
+                long outputReadyNs = System.nanoTime();
                 ByteBuffer buffer = (ByteBuffer) getOutputBuffer.invoke(codec, index);
                 if (buffer != null && size > 0 && (flags & FLAG_CODEC_CONFIG) == 0) {
                     if (!firstVideoBufferLogged) {
@@ -882,6 +988,7 @@ public final class Main {
                         System.err.flush();
                         firstVideoBufferLogged = true;
                     }
+                    long copyStartedNs = System.nanoTime();
                     buffer.position(offset);
                     buffer.limit(offset + size);
                     byte[] bytes = new byte[size];
@@ -894,11 +1001,60 @@ public final class Main {
                     long presentationTimeUs = ptsField.getLong(bufferInfo);
                     packetHeader.putLong(presentationTimeUs);
                     packetHeader.putInt(flags);
+                    long copyDurationNs = System.nanoTime() - copyStartedNs;
+                    windowCopyNs += copyDurationNs;
+                    long writeStartedNs = System.nanoTime();
                     synchronized (output) {
                         output.write(packetHeader.array());
                         output.write(bytes);
                         output.flush();
                     }
+                    long writeDurationNs = System.nanoTime() - writeStartedNs;
+                    windowWriteNs += writeDurationNs;
+                    windowMaxWriteNs = Math.max(windowMaxWriteNs, writeDurationNs);
+                    long ptsGapUs = lastPtsUs >= 0L ? presentationTimeUs - lastPtsUs : 0L;
+                    long outputWallGapNs = lastOutputReadyNs >= 0L ? outputReadyNs - lastOutputReadyNs : 0L;
+                    long slowFrameThresholdNs = Math.max(100000000L,
+                            maxFps > 0 ? 2000000000L / maxFps : 100000000L);
+                    if (ptsGapUs > slowFrameThresholdNs / 1000L || outputWallGapNs > slowFrameThresholdNs
+                            || copyDurationNs >= 20000000L || writeDurationNs >= 50000000L) {
+                        System.err.println(TAG + ": video-delay-event frame=" + frameSequence
+                                + " ptsUs=" + presentationTimeUs
+                                + " ptsGapMs=" + String.format(java.util.Locale.ROOT, "%.2f", ptsGapUs / 1000d)
+                                + " outputWallGapMs=" + String.format(java.util.Locale.ROOT, "%.2f", outputWallGapNs / 1000000d)
+                                + " dequeueWaitSincePreviousFrameMs=" + String.format(java.util.Locale.ROOT, "%.2f", dequeueWaitSinceFrameNs / 1000000d)
+                                + " noOutputPolls=" + noOutputPollsSinceFrame
+                                + " currentPollMs=" + String.format(java.util.Locale.ROOT, "%.2f", pollDurationNs / 1000000d)
+                                + " bytes=" + bytes.length
+                                + " keyframe=" + ((flags & FLAG_KEY_FRAME) != 0)
+                                + " copyMs=" + String.format(java.util.Locale.ROOT, "%.2f", copyDurationNs / 1000000d)
+                                + " stdoutWriteMs=" + String.format(java.util.Locale.ROOT, "%.2f", writeDurationNs / 1000000d)
+                                + " previousStdoutWriteMs=" + String.format(java.util.Locale.ROOT, "%.2f", lastFrameWriteDurationNs / 1000000d));
+                        System.err.flush();
+                    }
+                    windowFrames++;
+                    windowBytes += bytes.length;
+                    if ((flags & FLAG_KEY_FRAME) != 0) {
+                        windowKeyframes++;
+                    }
+                    if (lastPtsUs >= 0L) {
+                        long ptsDeltaUs = presentationTimeUs - lastPtsUs;
+                        if (ptsDeltaUs > 0L) {
+                            windowPtsDeltaUs += ptsDeltaUs;
+                            windowMaxPtsDeltaUs = Math.max(windowMaxPtsDeltaUs, ptsDeltaUs);
+                            if (maxFps > 0 && ptsDeltaUs > (1500000L / maxFps)) {
+                                windowLateFrames++;
+                            }
+                        } else {
+                            windowPtsRegressions++;
+                        }
+                    }
+                    lastPtsUs = presentationTimeUs;
+                    lastOutputReadyNs = outputReadyNs;
+                    lastFrameWriteDurationNs = writeDurationNs;
+                    dequeueWaitSinceFrameNs = 0L;
+                    noOutputPollsSinceFrame = 0L;
+                    frameSequence++;
                     if (encodedFrameCount++ < 3) {
                         System.err.println(TAG + ": wrote frame record size=" + size + ", ptsUs="
                                 + presentationTimeUs + ", flags=" + flags);
@@ -908,7 +1064,40 @@ public final class Main {
             } finally {
                 releaseOutputBuffer.invoke(codec, index, false);
             }
+            long nowNs = System.nanoTime();
+            if (nowNs >= nextStatsNs) {
+                logVideoStats(nowNs - statsStartedNs, windowPollCount, windowPollNs, windowMaxPollNs,
+                        windowFrames, windowKeyframes, windowBytes, windowPtsDeltaUs,
+                        windowMaxPtsDeltaUs, windowLateFrames, windowPtsRegressions,
+                        windowCopyNs, windowWriteNs, windowMaxWriteNs);
+                statsStartedNs = nowNs;
+                nextStatsNs = nowNs + 1000000000L;
+                windowPollCount = windowPollNs = windowMaxPollNs = 0L;
+                windowFrames = windowKeyframes = windowBytes = 0L;
+                windowPtsDeltaUs = windowMaxPtsDeltaUs = windowLateFrames = windowPtsRegressions = 0L;
+                windowCopyNs = windowWriteNs = windowMaxWriteNs = 0L;
+            }
         }
+    }
+
+    private static void logVideoStats(long durationNs, long pollCount, long pollNs, long maxPollNs,
+            long frames, long keyframes, long bytes, long ptsDeltaUs, long maxPtsDeltaUs,
+            long lateFrames, long ptsRegressions, long copyNs, long writeNs, long maxWriteNs) {
+        double seconds = Math.max(0.001d, durationNs / 1000000000d);
+        double averagePtsMs = frames > 1 ? (ptsDeltaUs / 1000d) / (frames - 1) : 0d;
+        System.err.println(TAG + ": video-stats windowMs=" + Math.round(seconds * 1000d)
+                + " fps=" + String.format(java.util.Locale.ROOT, "%.1f", frames / seconds)
+                + " frames=" + frames + " keyframes=" + keyframes + " bytesPerSec=" + Math.round(bytes / seconds)
+                + " avgFrameBytes=" + (frames == 0 ? 0 : bytes / frames)
+                + " avgPtsGapMs=" + String.format(java.util.Locale.ROOT, "%.2f", averagePtsMs)
+                + " maxPtsGapMs=" + String.format(java.util.Locale.ROOT, "%.2f", maxPtsDeltaUs / 1000d)
+                + " ptsGapsOver1_5Frames=" + lateFrames + " ptsRegressions=" + ptsRegressions
+                + " dequeuePollAvgMs=" + String.format(java.util.Locale.ROOT, "%.2f", pollCount == 0 ? 0d : pollNs / 1000000d / pollCount)
+                + " dequeuePollMaxMs=" + String.format(java.util.Locale.ROOT, "%.2f", maxPollNs / 1000000d)
+                + " copyAvgMs=" + String.format(java.util.Locale.ROOT, "%.2f", frames == 0 ? 0d : copyNs / 1000000d / frames)
+                + " stdoutWriteAvgMs=" + String.format(java.util.Locale.ROOT, "%.2f", frames == 0 ? 0d : writeNs / 1000000d / frames)
+                + " stdoutWriteMaxMs=" + String.format(java.util.Locale.ROOT, "%.2f", maxWriteNs / 1000000d));
+        System.err.flush();
     }
 
     private static byte[] readCodecConfig(Object format) {

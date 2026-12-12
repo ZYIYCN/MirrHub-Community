@@ -294,7 +294,7 @@ func (c *Client) Disconnect(ctx context.Context, serial string) error {
 	return nil
 }
 
-func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, display DisplayInfo, maxSize, bitrate, maxFPS int, audioEnabled bool) (*exec.Cmd, func(context.Context) (net.Conn, error), func(), error) {
+func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, display DisplayInfo, maxSize, bitrate, maxFPS int, audioEnabled bool, logStage func(string, time.Duration)) (*exec.Cmd, func(context.Context) (net.Conn, error), func(), error) {
 	if serial == "" || strings.ContainsAny(serial, "\x00\r\n") {
 		return nil, nil, nil, fmt.Errorf("invalid ADB serial")
 	}
@@ -313,8 +313,12 @@ func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, dis
 	if display.Width <= 0 || display.Height <= 0 || display.LayerStack < 0 {
 		return nil, nil, nil, fmt.Errorf("invalid persisted Android display configuration %dx%d (layer stack %d)", display.Width, display.Height, display.LayerStack)
 	}
+	stageStarted := time.Now()
 	if err := c.stopCaptureHelpers(ctx, serial); err != nil {
 		return nil, nil, nil, fmt.Errorf("stop stale Android capture helper: %w", err)
+	}
+	if logStage != nil {
+		logStage("adb-stop-stale-helper", time.Since(stageStarted))
 	}
 	outputWidth, outputHeight, err := fitSize(display.Width, display.Height, maxSize, maxSize)
 	if err != nil {
@@ -323,11 +327,19 @@ func (c *Client) StartCapture(ctx context.Context, serial, sessionID string, dis
 	remotePath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".jar"
 	diagnosticsPath := "/data/local/tmp/mirrhub-capture-" + sessionID + ".log"
 	controlSocketName := "mirrhub-control-" + sessionID
+	stageStarted = time.Now()
 	pushOutput, err := commandContext(ctx, c.path, "-s", serial, "push", c.helperJar, remotePath).CombinedOutput()
+	if logStage != nil {
+		logStage("adb-push-helper", time.Since(stageStarted))
+	}
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("push Android capture helper: %w: %s", err, strings.TrimSpace(string(pushOutput)))
 	}
+	stageStarted = time.Now()
 	forwardOutput, err := commandContext(ctx, c.path, "-s", serial, "forward", "tcp:0", "localabstract:"+controlSocketName).CombinedOutput()
+	if logStage != nil {
+		logStage("adb-forward-control", time.Since(stageStarted))
+	}
 	if err != nil {
 		_, _ = commandContext(context.Background(), c.path, "-s", serial, "shell", "rm", "-f", remotePath).CombinedOutput()
 		return nil, nil, nil, fmt.Errorf("create Android control forward: %w: %s", err, strings.TrimSpace(string(forwardOutput)))

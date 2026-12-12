@@ -298,6 +298,8 @@ legacyConcurrencyInput?.closest('.settings-section')?.remove();
 document.querySelector('.device-danger-section').insertAdjacentHTML('beforebegin', '<section class="settings-section language-settings-section"><h3>语言设置</h3><div class="settings-fields settings-fields-single"><label>界面语言<select id="setting-language"><option value="zh-CN">中文</option><option value="en">English</option></select></label></div><div class="settings-actions"><span id="language-settings-status" class="settings-status">已保存</span></div></section>');
 document.querySelector('.language-settings-section').insertAdjacentHTML('beforebegin', `<section class="settings-section basic-settings-section"><h3>基础设置</h3><div class="basic-settings-fields"><label>投屏并发<div class="setting-with-unit"><input id="setting-max-concurrent" type="number" min="1" max="64" step="1" value="${legacyConcurrencyValue}" inputmode="numeric"><span>台</span></div></label><label>布局设置<select id="setting-layout-mode"><option value="scroll">滚动布局</option><option value="tile">平铺布局</option><option value="onestep">OneStep 布局</option></select></label><label>侧边小屏数量<select id="setting-onestep-side-screens">${Array.from({length:8},(_,i)=>`<option value="${i+1}">${i+1} 个</option>`).join('')}</select></label><label>主屏宽度占比<div class="screen-size-setting"><input id="setting-onestep-main-ratio" type="range" min="65" max="80" step="1" value="80"><output id="setting-onestep-main-ratio-value" for="setting-onestep-main-ratio">80%</output></div></label><label>屏幕尺寸<div class="screen-size-setting"><input id="setting-screen-scale" type="range" min="50" max="100" step="1" value="100"><output id="setting-screen-scale-value" for="setting-screen-scale">100%</output></div></label><label>操控模式<select id="setting-control-mode"><option value="primary">仅主屏可操控</option><option value="all">所有屏幕均可操控</option></select></label></div><div class="basic-settings-feedback"><span id="basic-settings-status" class="settings-status">读取中</span></div></section>`);
 
+document.querySelector('.basic-settings-section').insertAdjacentHTML('afterend', `<section class="settings-section wallpaper-settings-section"><h3>壁纸设置</h3><div class="wallpaper-settings-grid"><article class="wallpaper-setting-card"><div class="wallpaper-preview wallpaper-preview-landscape"><img id="wallpaper-landscape-preview" alt="横屏壁纸预览" hidden><span id="wallpaper-landscape-empty">尚未设置横屏壁纸</span></div><strong>横屏壁纸</strong><input id="wallpaper-landscape-file" type="file" accept="image/*" hidden><div class="wallpaper-setting-actions"><button type="button" class="command-button" data-wallpaper-select="landscape">选择图片</button><button type="button" class="dialog-cancel" data-wallpaper-clear="landscape" disabled>清除</button></div></article><article class="wallpaper-setting-card"><div class="wallpaper-preview wallpaper-preview-portrait"><img id="wallpaper-portrait-preview" alt="竖屏壁纸预览" hidden><span id="wallpaper-portrait-empty">尚未设置竖屏壁纸</span></div><strong>竖屏壁纸</strong><input id="wallpaper-portrait-file" type="file" accept="image/*" hidden><div class="wallpaper-setting-actions"><button type="button" class="command-button" data-wallpaper-select="portrait">选择图片</button><button type="button" class="dialog-cancel" data-wallpaper-clear="portrait" disabled>清除</button></div></article></div><div class="wallpaper-settings-status" id="wallpaper-settings-status" role="status" aria-live="polite"></div></section>`);
+
 const maxConcurrentInput = document.querySelector('#setting-max-concurrent');
 const layoutModeInput = document.querySelector('#setting-layout-mode');
 const oneStepSideScreensInput = document.querySelector('#setting-onestep-side-screens');
@@ -307,6 +309,7 @@ const screenScaleInput = document.querySelector('#setting-screen-scale');
 const screenScaleValue = document.querySelector('#setting-screen-scale-value');
 const controlModeInput = document.querySelector('#setting-control-mode');
 const basicSettingsStatus = document.querySelector('#basic-settings-status');
+const wallpaperSettingsStatus = document.querySelector('#wallpaper-settings-status');
 document.querySelector('#setting-language').value = getLanguage();
 document.querySelector('#setting-language').addEventListener('change', async event => {
   const status = document.querySelector('#language-settings-status');
@@ -731,6 +734,87 @@ async function saveDeviceSettings() {
 function setBasicSettingsStatus(message, failed = false) {
   basicSettingsStatus.textContent = message;
   basicSettingsStatus.classList.toggle('error', failed);
+}
+
+async function loadWallpapers() {
+  try {
+    const response = await fetch('/api/settings/wallpapers', {cache:'no-store'});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || '无法读取壁纸设置');
+    for (const orientation of ['landscape','portrait']) {
+      const url = payload[`${orientation}Url`] || '';
+      const preview = document.querySelector(`#wallpaper-${orientation}-preview`);
+      const empty = document.querySelector(`#wallpaper-${orientation}-empty`);
+      const clear = document.querySelector(`[data-wallpaper-clear="${orientation}"]`);
+      if (url) {
+        preview.src = url;
+        preview.hidden = false;
+        empty.hidden = true;
+        document.documentElement.style.setProperty(`--wallpaper-${orientation}`, `url("${url}")`);
+      } else {
+        preview.removeAttribute('src');
+        preview.hidden = true;
+        empty.hidden = false;
+        document.documentElement.style.setProperty(`--wallpaper-${orientation}`, 'none');
+      }
+      clear.disabled = !url;
+    }
+    document.body.classList.toggle('wallpaper-active', Boolean(payload.landscapeUrl || payload.portraitUrl));
+    wallpaperSettingsStatus.textContent = '';
+    wallpaperSettingsStatus.classList.remove('error');
+  } catch (error) {
+    wallpaperSettingsStatus.textContent = error.message;
+    wallpaperSettingsStatus.classList.add('error');
+  }
+}
+
+async function uploadWallpaper(orientation, file) {
+  if (!file) return;
+  const form = new FormData();
+  form.append('wallpaper', file, file.name);
+  wallpaperSettingsStatus.textContent = '正在保存壁纸…';
+  wallpaperSettingsStatus.classList.remove('error');
+  try {
+    const response = await fetch(`/api/settings/wallpapers/${orientation}`, {method:'POST',body:form});
+    const payload = response.status === 204 ? {} : await response.json();
+    if (!response.ok) throw new Error(payload.error || '保存壁纸失败');
+    await loadWallpapers();
+    wallpaperSettingsStatus.textContent = '壁纸已保存';
+  } catch (error) {
+    wallpaperSettingsStatus.textContent = error.message;
+    wallpaperSettingsStatus.classList.add('error');
+  }
+}
+
+async function clearWallpaper(orientation) {
+  wallpaperSettingsStatus.textContent = '正在清除壁纸…';
+  wallpaperSettingsStatus.classList.remove('error');
+  try {
+    const response = await fetch(`/api/settings/wallpapers/${orientation}`, {method:'DELETE'});
+    if (!response.ok) {
+      const payload = await response.json();
+      throw new Error(payload.error || '清除壁纸失败');
+    }
+    await loadWallpapers();
+    wallpaperSettingsStatus.textContent = '壁纸已清除';
+  } catch (error) {
+    wallpaperSettingsStatus.textContent = error.message;
+    wallpaperSettingsStatus.classList.add('error');
+  }
+}
+
+document.querySelectorAll('[data-wallpaper-select]').forEach(button => button.addEventListener('click', () => {
+  document.querySelector(`#wallpaper-${button.dataset.wallpaperSelect}-file`).click();
+}));
+document.querySelectorAll('[data-wallpaper-clear]').forEach(button => button.addEventListener('click', () => {
+  clearWallpaper(button.dataset.wallpaperClear);
+}));
+for (const orientation of ['landscape','portrait']) {
+  const input = document.querySelector(`#wallpaper-${orientation}-file`);
+  input.addEventListener('change', () => {
+    uploadWallpaper(orientation, input.files?.[0]);
+    input.value = '';
+  });
 }
 
 function updateBasicSettingsForm(settings) {
@@ -3376,6 +3460,7 @@ logInfo('页面启动，浏览器能力诊断', browserDiagnostics());
 layoutCarousel();
 refreshDevices();
 loadBasicSettings();
+loadWallpapers();
 setInterval(refreshDevices, 2500);
 
 // 数字输入右侧圆形上下箭头：上半区加、下半区减（参考图样式）

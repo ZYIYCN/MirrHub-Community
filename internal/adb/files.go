@@ -207,7 +207,7 @@ func (c *Client) RenameFile(ctx context.Context, serial, oldPath, newPath string
 }
 
 func (c *Client) DeviceStatus(ctx context.Context, serial string) (map[string]any, error) {
-	output, err := c.shell(ctx, serial, "sh", "-c", "echo BATTERY; dumpsys battery; echo WIFI; dumpsys wifi; echo CONNECTIVITY; dumpsys connectivity; echo MEMORY; cat /proc/meminfo; echo CPU; dumpsys cpuinfo; echo SIM:; getprop gsm.sim.state; dumpsys telephony.registry; echo SPACE; df -k /sdcard")
+	output, err := c.shell(ctx, serial, "sh", "-c", "echo BATTERY; dumpsys battery; echo WIFI; dumpsys wifi; echo CONNECTIVITY; dumpsys connectivity; echo MEMORY; cat /proc/meminfo; echo CPU; dumpsys cpuinfo; echo CPUCORES: $(grep -c '^processor' /proc/cpuinfo); echo SIM:; getprop gsm.sim.state; dumpsys telephony.registry; echo SPACE; df -k /data")
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func (c *Client) DeviceStatus(ctx context.Context, serial string) (map[string]an
 
 // DeviceStatusCore reads frequently changing fields without querying CPU and telephony dumps.
 func (c *Client) DeviceStatusCore(ctx context.Context, serial string) (map[string]any, error) {
-	output, err := c.shell(ctx, serial, "sh", "-c", "echo BATTERY; dumpsys battery; echo WIFI; dumpsys wifi; echo CONNECTIVITY; dumpsys connectivity; echo MEMORY; cat /proc/meminfo; echo SPACE; df -k /sdcard")
+	output, err := c.shell(ctx, serial, "sh", "-c", "echo BATTERY; dumpsys battery; echo WIFI; dumpsys wifi; echo CONNECTIVITY; dumpsys connectivity; echo MEMORY; cat /proc/meminfo; echo CPUCORES: $(grep -c '^processor' /proc/cpuinfo); echo SPACE; df -k /data")
 	if err != nil {
 		return nil, err
 	}

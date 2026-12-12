@@ -10,6 +10,7 @@ var (
 	batteryLevelPattern = regexp.MustCompile(`(?m)^\s*level:\s*(\d+)`)
 	cpuTotalPattern     = regexp.MustCompile(`(?im)^\s*total:\s*([0-9.]+)%`)
 	cpuTotalLinePattern = regexp.MustCompile(`(?im)^\s*([0-9.]+)%\s+TOTAL:`)
+	cpuCoresPattern     = regexp.MustCompile(`(?m)^CPUCORES:\s*(\d+)\s*$`)
 	memoryTotalPattern  = regexp.MustCompile(`(?m)^MemTotal:\s*(\d+) kB`)
 	memoryAvailPattern  = regexp.MustCompile(`(?m)^MemAvailable:\s*(\d+) kB`)
 	dataStatePattern    = regexp.MustCompile(`(?m)mDataConnectionState=(-?\d+)`)
@@ -17,7 +18,7 @@ var (
 	simStatePattern     = regexp.MustCompile(`(?m)mSimState=([A-Z_]+)`)
 	simPropertyPattern  = regexp.MustCompile(`(?m)^SIM:\s*(.*)$`)
 	callStatePattern    = regexp.MustCompile(`(?m)mCallState=(\d+)`)
-	diskSpacePattern    = regexp.MustCompile(`(?m)\s(\d+)\s+(\d+)\s+(\d+)\s+(\d+)%\s+/sdcard\s*$`)
+	diskUsePattern      = regexp.MustCompile(`^\d+%$`)
 
 	smsNotificationPattern = regexp.MustCompile(`(?im)^.*NotificationRecord.*pkg=(com\.google\.android\.apps\.messaging|com\.android\.mms|com\.samsung\.android\.messaging)`)
 )
@@ -30,7 +31,11 @@ func parseDeviceStatus(output string) map[string]any {
 		"mobileData":     "unknown",
 		"sim":            "unknown",
 		"cpuPercent":     nil,
+		"cpuCores":       nil,
 		"memoryPercent":  nil,
+		"memoryTotal":    nil,
+		"memoryFree":     nil,
+		"memoryUsed":     nil,
 		"storageTotal":   nil,
 		"storageFree":    nil,
 		"callState":      "unknown",
@@ -85,6 +90,9 @@ func parseDeviceStatus(output string) map[string]any {
 	}
 	if total, available := matchInt(memoryTotalPattern, output), matchInt(memoryAvailPattern, output); total > 0 && available >= 0 {
 		status["memoryPercent"] = 100 - (available * 100 / total)
+		status["memoryTotal"] = int64(total) * 1024
+		status["memoryFree"] = int64(available) * 1024
+		status["memoryUsed"] = int64(total-available) * 1024
 	}
 	cpuMatch := cpuTotalPattern.FindStringSubmatch(output)
 	if len(cpuMatch) != 2 {
@@ -95,9 +103,10 @@ func parseDeviceStatus(output string) map[string]any {
 			status["cpuPercent"] = int(value + 0.5)
 		}
 	}
-	if match := diskSpacePattern.FindStringSubmatch(output); len(match) == 5 {
-		total, _ := strconv.ParseInt(match[1], 10, 64)
-		available, _ := strconv.ParseInt(match[3], 10, 64)
+	if cores := matchInt(cpuCoresPattern, output); cores > 0 {
+		status["cpuCores"] = cores
+	}
+	if total, available, ok := parseDiskSpace(output); ok {
 		status["storageTotal"] = total * 1024
 		status["storageFree"] = available * 1024
 	}
@@ -105,6 +114,24 @@ func parseDeviceStatus(output string) map[string]any {
 		status["smsEvent"] = true
 	}
 	return status
+}
+
+func parseDiskSpace(output string) (int64, int64, bool) {
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		for i := 3; i < len(fields)-1; i++ {
+			if !diskUsePattern.MatchString(fields[i]) {
+				continue
+			}
+			total, totalErr := strconv.ParseInt(fields[i-3], 10, 64)
+			_, usedErr := strconv.ParseInt(fields[i-2], 10, 64)
+			available, availableErr := strconv.ParseInt(fields[i-1], 10, 64)
+			if totalErr == nil && usedErr == nil && availableErr == nil && total > 0 && available >= 0 {
+				return total, available, true
+			}
+		}
+	}
+	return 0, 0, false
 }
 
 func matchInt(pattern *regexp.Regexp, value string) int {

@@ -32,11 +32,14 @@ const (
 )
 
 type sharedVideoFrame struct {
-	data       []byte
-	pts        int64
-	keyframe   bool
-	generation uint64
-	maxFPS     int
+	data        []byte
+	pts         int64
+	keyframe    bool
+	generation  uint64
+	maxFPS      int
+	arrivedAt   time.Time
+	headerRead  time.Duration
+	payloadRead time.Duration
 }
 
 // captureSource owns the single Android helper for a device. Browser sessions
@@ -59,12 +62,15 @@ type captureSource struct {
 	processMu sync.Mutex
 	process   *os.Process
 
-	controlMu     sync.Mutex
-	controlWriter io.WriteCloser
-	generation    atomic.Uint64
-	keyframeMu    sync.Mutex
-	keyframeAt    time.Time
-	keyframeTimer *time.Timer
+	controlMu        sync.Mutex
+	controlWriter    io.WriteCloser
+	generation       atomic.Uint64
+	keyframeMu       sync.Mutex
+	keyframeAt       time.Time
+	keyframeTimer    *time.Timer
+	videoStatsMu     sync.Mutex
+	videoStats       captureInputStats
+	keyframeRequests atomic.Uint64
 }
 
 func newCaptureSource(id, serial string, display adb.DisplayInfo, quality DeviceSettings) *captureSource {
@@ -256,6 +262,8 @@ func (source *captureSource) sendKeyframeRequest() {
 		source.keyframeMu.Lock()
 		source.keyframeAt = time.Time{}
 		source.keyframeMu.Unlock()
+	} else {
+		source.keyframeRequests.Add(1)
 	}
 }
 
@@ -312,7 +320,10 @@ func (current *session) activateVideoWriter(service *Service) {
 	current.videoQueueMu.Lock()
 	current.videoActive = true
 	current.videoNeedsKeyframe = true
-	drainVideoQueue(current.videoQueue)
+	current.videoQueueResetDrops += uint64(drainVideoQueue(current.videoQueue))
+	if current.videoKeyframeWaitStarted.IsZero() {
+		current.videoKeyframeWaitStarted = time.Now()
+	}
 	current.videoQueueMu.Unlock()
 	current.videoWriterOnce.Do(func() { go current.runVideoWriter(service) })
 }
@@ -320,16 +331,21 @@ func (current *session) activateVideoWriter(service *Service) {
 func (current *session) resetVideoPipeline() {
 	current.videoQueueMu.Lock()
 	current.videoNeedsKeyframe = true
-	drainVideoQueue(current.videoQueue)
+	current.videoQueueResetDrops += uint64(drainVideoQueue(current.videoQueue))
+	if current.videoKeyframeWaitStarted.IsZero() {
+		current.videoKeyframeWaitStarted = time.Now()
+	}
 	current.videoQueueMu.Unlock()
 }
 
-func drainVideoQueue(queue chan *sharedVideoFrame) {
+func drainVideoQueue(queue chan *sharedVideoFrame) int {
+	drained := 0
 	for {
 		select {
 		case <-queue:
+			drained++
 		default:
-			return
+			return drained
 		}
 	}
 }
@@ -342,35 +358,78 @@ func (current *session) enqueueVideo(frame *sharedVideoFrame) bool {
 	}
 	current.videoQueueMu.Lock()
 	defer current.videoQueueMu.Unlock()
-	if !current.videoActive || current.videoNeedsKeyframe && !frame.keyframe {
+	if !current.videoActive {
+		return false
+	}
+	if current.videoNeedsKeyframe && !frame.keyframe {
+		current.videoAwaitingKeyframeDrops++
+		current.videoQueueDroppedFrames++
 		return false
 	}
 	select {
 	case current.videoQueue <- frame:
 		if frame.keyframe {
+			current.recordKeyframeRecoveryLocked(time.Now())
 			current.videoNeedsKeyframe = false
+		}
+		if depth := len(current.videoQueue); depth > current.videoQueueHighWater {
+			current.videoQueueHighWater = depth
 		}
 		return false
 	default:
-		drainVideoQueue(current.videoQueue)
+		queueDepthBeforeOverflow := len(current.videoQueue)
+		dropped := drainVideoQueue(current.videoQueue)
+		current.videoQueueOverflowEvents++
+		current.videoQueueDroppedFrames += uint64(dropped)
 		current.videoNeedsKeyframe = true
+		if current.logger != nil {
+			current.logger.Printf("session %s device=%s stage=video-queue-overflow at=%s ptsUs=%d frameBytes=%d keyframe=%t queueDepthBefore=%d queueCapacity=%d droppedFromQueue=%d",
+				current.id, current.serial, time.Now().Format(time.RFC3339Nano), frame.pts, len(frame.data),
+				frame.keyframe, queueDepthBeforeOverflow, cap(current.videoQueue), dropped)
+		}
 		if frame.keyframe {
 			current.videoQueue <- frame
+			current.recordKeyframeRecoveryLocked(time.Now())
 			current.videoNeedsKeyframe = false
+			if len(current.videoQueue) > current.videoQueueHighWater {
+				current.videoQueueHighWater = len(current.videoQueue)
+			}
 			return false
+		}
+		current.videoQueueDroppedFrames++
+		if current.videoKeyframeWaitStarted.IsZero() {
+			current.videoKeyframeWaitStarted = time.Now()
 		}
 		return true
 	}
+}
+
+func (current *session) recordKeyframeRecoveryLocked(now time.Time) {
+	if current.videoKeyframeWaitStarted.IsZero() {
+		return
+	}
+	wait := now.Sub(current.videoKeyframeWaitStarted)
+	current.videoKeyframeRecoveries++
+	current.videoKeyframeWaitTotal += wait
+	if wait > current.videoKeyframeWaitMax {
+		current.videoKeyframeWaitMax = wait
+	}
+	current.videoKeyframeWaitStarted = time.Time{}
 }
 
 func (current *session) runVideoWriter(service *Service) {
 	packetizer := rtp.NewPacketizer(1200, 0, 0, &codecs.H264Payloader{}, rtp.NewRandomSequencer(), 90000)
 	var previousPTS int64
 	var generation uint64
+	stats := videoWriterWindow{}
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
 	for {
 		select {
 		case <-current.ctx.Done():
 			return
+		case <-ticker.C:
+			current.logVideoWriterStats(service, &stats)
 		case frame := <-current.videoQueue:
 			if frame == nil {
 				continue
@@ -380,6 +439,25 @@ func (current *session) runVideoWriter(service *Service) {
 				previousPTS = 0
 			}
 			generation = frame.generation
+			dequeuedAt := time.Now()
+			queueWait := time.Duration(0)
+			if !frame.arrivedAt.IsZero() && dequeuedAt.After(frame.arrivedAt) {
+				queueWait = dequeuedAt.Sub(frame.arrivedAt)
+				stats.queueWaitTotal += queueWait
+				stats.queueWaitCount++
+				if queueWait > stats.queueWaitMax {
+					stats.queueWaitMax = queueWait
+				}
+			}
+			if stats.lastPTS > 0 && frame.pts > stats.lastPTS {
+				ptsGap := time.Duration(frame.pts-stats.lastPTS) * time.Microsecond
+				stats.ptsGapTotal += ptsGap
+				stats.ptsGapCount++
+				if ptsGap > stats.ptsGapMax {
+					stats.ptsGapMax = ptsGap
+				}
+			}
+			stats.lastPTS = frame.pts
 			if previousPTS > 0 {
 				deltaUS := int64(0)
 				if frame.pts > previousPTS {
@@ -388,7 +466,18 @@ func (current *session) runVideoWriter(service *Service) {
 				packetizer.SkipSamples(ptsDeltaTicks(deltaUS, frame.maxFPS))
 			}
 			previousPTS = frame.pts
-			for _, packet := range packetizer.Packetize(frame.data, 0) {
+			packetizeStarted := time.Now()
+			packets := packetizer.Packetize(frame.data, 0)
+			packetizeDuration := time.Since(packetizeStarted)
+			stats.packetizeTotal += packetizeDuration
+			stats.frames++
+			stats.bytes += uint64(len(frame.data))
+			stats.packets += uint64(len(packets))
+			if frame.keyframe {
+				stats.keyframes++
+			}
+			writeStarted := time.Now()
+			for _, packet := range packets {
 				if err := current.track.WriteRTP(packet); err != nil {
 					if current.ctx.Err() == nil && service.cfg.Logger != nil {
 						service.cfg.Logger.Printf("session %s for device %s video writer failed: %v", current.id, current.serial, err)
@@ -396,6 +485,18 @@ func (current *session) runVideoWriter(service *Service) {
 					service.closeSession(current)
 					return
 				}
+			}
+			writeDuration := time.Since(writeStarted)
+			stats.writeRTP += writeDuration
+			if writeDuration > stats.writeRTPMax {
+				stats.writeRTPMax = writeDuration
+			}
+			if current.logger != nil && (queueWait >= 25*time.Millisecond || packetizeDuration >= 10*time.Millisecond || writeDuration >= 20*time.Millisecond) {
+				current.logger.Printf("session %s device=%s stage=rtp-frame-delay at=%s ptsUs=%d frameBytes=%d keyframe=%t adbHeaderReadMs=%.2f adbPayloadReadMs=%.2f queueWaitMs=%.2f packetizeMs=%.2f writeRTPMs=%.2f queueDepthAfter=%d queueCapacity=%d",
+					current.id, current.serial, time.Now().Format(time.RFC3339Nano), frame.pts, len(frame.data), frame.keyframe,
+					float64(frame.headerRead.Microseconds())/1000, float64(frame.payloadRead.Microseconds())/1000,
+					queueWait.Seconds()*1000, packetizeDuration.Seconds()*1000,
+					writeDuration.Seconds()*1000, len(current.videoQueue), cap(current.videoQueue))
 			}
 		}
 	}
@@ -409,7 +510,17 @@ func (current *session) readRTCP() {
 		}
 		for _, packet := range packets {
 			switch packet.(type) {
-			case *rtcp.PictureLossIndication, *rtcp.FullIntraRequest:
+			case *rtcp.PictureLossIndication:
+				current.videoQueueMu.Lock()
+				current.rtcpPLI++
+				current.videoQueueMu.Unlock()
+				if current.source != nil {
+					current.source.requestKeyframe()
+				}
+			case *rtcp.FullIntraRequest:
+				current.videoQueueMu.Lock()
+				current.rtcpFIR++
+				current.videoQueueMu.Unlock()
 				if current.source != nil {
 					current.source.requestKeyframe()
 				}
@@ -465,14 +576,26 @@ func (s *Service) streamSource(source *captureSource) {
 		source.restart.Store(false)
 		quality := source.qualitySnapshot()
 		generation := source.generation.Add(1)
+		source.resetVideoInputStats()
 		source.resetVideoPipelines()
 		if s.cfg.Logger != nil {
 			s.cfg.Logger.Printf("capture %s for device %s starting MirrHub Android capture helper (max-size=%d, bitrate=%d, max-fps=%d)", source.id, source.serial, quality.MaxSize, quality.Bitrate, quality.MaxFPS)
 		}
-		cmd, connectControl, cleanupCapture, err := s.cfg.ADB.StartCapture(source.ctx, source.serial, source.id, source.displaySnapshot(), quality.MaxSize, quality.Bitrate, quality.MaxFPS, quality.AudioEnabled)
+		adbSetupStarted := time.Now()
+		cmd, connectControl, cleanupCapture, err := s.cfg.ADB.StartCapture(source.ctx, source.serial, source.id, source.displaySnapshot(), quality.MaxSize, quality.Bitrate, quality.MaxFPS, quality.AudioEnabled, func(stage string, duration time.Duration) {
+			if s.cfg.Logger != nil {
+				s.cfg.Logger.Printf("capture %s device=%s stage=%s durationMs=%d", source.id, source.serial, stage, duration.Milliseconds())
+			}
+		})
 		if err != nil {
+			if s.cfg.Logger != nil {
+				s.cfg.Logger.Printf("capture %s device=%s stage=adb-helper-setup durationMs=%d error=%q", source.id, source.serial, time.Since(adbSetupStarted).Milliseconds(), err)
+			}
 			s.failCapture(source, err)
 			return
+		}
+		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("capture %s device=%s stage=adb-helper-setup durationMs=%d", source.id, source.serial, time.Since(adbSetupStarted).Milliseconds())
 		}
 		cleanupDone := false
 		cleanup := func() {
@@ -491,6 +614,7 @@ func (s *Service) streamSource(source *captureSource) {
 		}
 		source.processMu.Lock()
 		err = cmd.Start()
+		helperStartedAt := time.Now()
 		if err == nil {
 			source.process = cmd.Process
 			if source.restart.Load() {
@@ -520,9 +644,11 @@ func (s *Service) streamSource(source *captureSource) {
 			return
 		}
 		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("capture %s device=%s stage=android-control-connect durationMs=%d", source.id, source.serial, time.Since(helperStartedAt).Milliseconds())
 			s.cfg.Logger.Printf("capture %s for device %s Android control channel connected", source.id, source.serial)
 		}
 		var orientationRestart atomic.Bool
+		firstFrameObserved := false
 		source.setControlWriter(controlWriter)
 		source.broadcastAudioMode(quality.AudioEnabled)
 		s.attachAISessionToCapture(source)
@@ -556,9 +682,18 @@ func (s *Service) streamSource(source *captureSource) {
 				}
 				return nil
 			}
+			frameReceivedAt := time.Now()
+			source.recordEncodedFrame(frame, frameReceivedAt, quality.MaxFPS, s.cfg.Logger)
+			if !firstFrameObserved {
+				firstFrameObserved = true
+				if s.cfg.Logger != nil {
+					s.cfg.Logger.Printf("capture %s device=%s stage=first-frame-after-helper durationMs=%d ptsUs=%d frameBytes=%d keyframe=%t", source.id, source.serial, time.Since(helperStartedAt).Milliseconds(), frame.PTS, len(frame.Data), frame.CodecFlags&1 != 0)
+				}
+			}
 			source.broadcastVideo(&sharedVideoFrame{
 				data: frame.Data, pts: frame.PTS, keyframe: frame.CodecFlags&1 != 0,
-				generation: generation, maxFPS: quality.MaxFPS,
+				generation: generation, maxFPS: quality.MaxFPS, arrivedAt: frameReceivedAt,
+				headerRead: frame.HeaderReadDuration, payloadRead: frame.PayloadReadDuration,
 			})
 			if source.statusSnapshot() != "streaming" {
 				source.setStatus("streaming", "")

@@ -1114,7 +1114,11 @@ func (s *Service) startStandaloneAIHelper(current *aiSession) error {
 		helperCancel()
 		return err
 	}
-	cmd, connectControl, cleanup, err := s.cfg.ADB.StartCapture(helperCtx, current.serial, current.id, display, quality.MaxSize, quality.Bitrate, quality.MaxFPS, false)
+	cmd, connectControl, cleanup, err := s.cfg.ADB.StartCapture(helperCtx, current.serial, current.id, display, quality.MaxSize, quality.Bitrate, quality.MaxFPS, false, func(stage string, duration time.Duration) {
+		if s.cfg.Logger != nil {
+			s.cfg.Logger.Printf("AI helper %s device=%s stage=%s durationMs=%d", current.id, current.serial, stage, duration.Milliseconds())
+		}
+	})
 	if err != nil {
 		helperCancel()
 		return err

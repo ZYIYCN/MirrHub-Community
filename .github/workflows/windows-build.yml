@@ -2,6 +2,11 @@ name: Build Windows applications
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional existing version tag (for example v1.0.0) to attach this build to its GitHub Release; leave blank for downloadable manual artifacts only"
+        required: false
+        type: string
   workflow_run:
     workflows: [Publish multi-architecture image]
     types: [completed]
@@ -26,7 +31,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || (inputs.release_tag != '' && inputs.release_tag || github.sha) }}
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -42,6 +47,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Validate manual release target
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$') {
+            throw "Invalid release tag: $env:RELEASE_TAG"
+          }
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release not found: $env:RELEASE_TAG" }
 
       - name: Install Inno Setup
         shell: pwsh
@@ -69,7 +87,7 @@ jobs:
         shell: pwsh
         env:
           TARGET_ARCH: ${{ matrix.arch }}
-          RELEASE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || 'manual' }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || (inputs.release_tag != '' && inputs.release_tag || 'manual') }}
         run: |
           $ErrorActionPreference = 'Stop'
           $env:GOOS = 'windows'
@@ -141,7 +159,7 @@ jobs:
           "INSTALLER_ARCHIVE=$installer" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload downloadable Windows application
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag == ''
         uses: actions/upload-artifact@v4
         with:
           name: mirrhub-windows-${{ matrix.arch }}
@@ -152,9 +170,9 @@ jobs:
           retention-days: 14
 
       - name: Attach Windows application to release
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')
+        if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) || (github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'v'))
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.release_tag }}
         shell: pwsh
         run: gh release upload $env:RELEASE_TAG $env:PACKAGE_ARCHIVE $env:INSTALLER_ARCHIVE --repo $env:GITHUB_REPOSITORY --clobber

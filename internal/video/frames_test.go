@@ -24,6 +24,13 @@ func TestReadEncodedFramesPreservesMediaCodecBuffers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadEncodedFrames() error = %v", err)
 	}
+	for i := range got {
+		if got[i].HeaderReadDuration < 0 || got[i].PayloadReadDuration < 0 {
+			t.Fatalf("frame %d negative read duration: %#v", i, got[i])
+		}
+		got[i].HeaderReadDuration = 0
+		got[i].PayloadReadDuration = 0
+	}
 	want := []EncodedFrame{
 		{Data: []byte{0, 0, 0, 1, 0x67, 0x42}, PTS: 123456, CodecFlags: 3},
 		{Data: []byte{0, 0, 0, 1, 0x41, 0xaa, 0xbb}, PTS: 140123, CodecFlags: 0},
