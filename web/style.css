@@ -855,10 +855,10 @@ dialog.device-settings-dialog::-webkit-scrollbar{display:none;width:0;height:0}
 .onestep-layout .onestep-device-card:not(.streaming-card) .card-preview{margin:0 8px 7px;border-radius:3px}
 .onestep-layout .onestep-device-card .view-card-action,.onestep-layout .onestep-device-card .pair-card-action{width:42px;height:42px}
 .onestep-layout .onestep-device-card .view-card-action{transform:translateY(-14px)}
-.onestep-layout .onestep-device-card .view-card-action:hover{transform:translateY(-14px) scale(1.04)}
+.onestep-layout .onestep-device-card .view-card-action:hover{}
 .onestep-layout .onestep-side-screen .onestep-device-card .view-card-action,.onestep-layout .onestep-side-screen .onestep-device-card .pair-card-action{width:28px;height:28px}
 .onestep-layout .onestep-side-screen .onestep-device-card .view-card-action{transform:none}
-.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action:hover{transform:scale(1.04)}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action:hover{}
 .onestep-layout .onestep-device-card .view-card-action .button-icon,.onestep-layout .onestep-device-card .pair-card-action .button-icon{width:31%!important;height:31%!important;flex:none;object-fit:contain}
 .onestep-layout .onestep-side-screen .onestep-device-card .card-footer{display:none}
 .onestep-layout .onestep-side-screen .onestep-device-card .card-topline{height:26px;padding:4px 6px}
@@ -1773,6 +1773,13 @@ body.wallpaper-active .top-brand,body.wallpaper-active .top-button{background:rg
 .device-tile-item .device-card.center-card{box-shadow:0 0 0 2px #0a84ff,0 10px 30px rgba(0,0,0,.20)}
 .tile-device-controls{display:none!important}
 
+/* OneStep：主屏全套，侧边小屏只留状态层+把手 */
+.onestep-side-screen .card-ops,.onestep-side-screen .card-menu{display:none!important}
+.onestep-side-screen .card-top-layer{padding:9px 11px}
+.onestep-side-screen .card-top-layer .card-name{font-size:12px}
+.onestep-side-screen .card-meta{display:none}
+.onestep-device-card{border-radius:4px!important}
+.onestep-side-screen .onestep-device-card{border-radius:3px!important}
 
 /* 全屏：上下层同样自动隐藏 + 把手 */
 .fullscreen-top-layer{position:absolute;z-index:11;top:0;left:0;right:0;padding:16px 20px;display:flex;align-items:center;gap:8px;
@@ -1813,8 +1820,27 @@ body.wallpaper-active .top-brand,body.wallpaper-active .top-button{background:rg
 .card-ops button{background:transparent!important}
 .card-ops button:hover{background:rgba(255,255,255,.14)!important}
 .device-card.center-card{outline:2px solid #0a84ff;outline-offset:2px}
+.onestep-device-card{border-radius:4px!important}
+.onestep-side-screen .onestep-device-card{border-radius:3px!important}
+.onestep-device-card .card-preview{border-radius:4px!important}
+.onestep-side-screen .onestep-device-card .card-preview{border-radius:3px!important}
+.onestep-device-card .card-top-layer{border-radius:4px 4px 0 0}
+.onestep-side-screen .onestep-device-card .card-top-layer{border-radius:3px 3px 0 0}
+.onestep-device-card .card-ops{border-radius:0 0 4px 4px}
+/* OneStep 状态区/导航在浅底上改深字，主屏高度收进视口 */
+.onestep-status-area,.onestep-navigation{color:#1c1c1e!important}
+.onestep-metric-label,.onestep-metric small,.onestep-nav-title{color:#636366!important}
+.onestep-metric-ring span{color:#1c1c1e!important}
+.onestep-nav-controls button img{filter:invert(1)}
+.onestep-screen-deck{height:calc(100vh - 76px - 118px - 46px);min-height:320px}
+.onestep-main-screen{height:100%!important}
+.onestep-main-screen .device-card{height:100%!important}
+@media(max-width:640px){.onestep-screen-deck{height:calc(100vh - 70px - 96px - 44px)}}
 html:not(.tile-layout):not(.onestep-layout-active) .device-card{box-shadow:0 8px 24px rgba(0,0,0,.14)!important}
 html:not(.tile-layout):not(.onestep-layout-active) .device-card.center-card{box-shadow:0 0 0 2px #0a84ff,0 12px 32px rgba(0,0,0,.18)!important}
+.onestep-side-screens{display:flex;flex-direction:column;gap:2px;height:100%!important}
+.onestep-side-screen{flex:1;min-height:0}
+.onestep-side-screen .device-card{height:100%!important}
 .device-card.layers-hidden .card-top-layer,.device-card.layers-hidden .card-ops{visibility:hidden;transition:transform .35s ease,opacity .35s ease,visibility 0s .35s}
 .card-preview{background:linear-gradient(165deg,#4a5a7a,#1a2030 60%,#0d1017)!important}
 
@@ -1855,6 +1881,8 @@ html:not(.tile-layout):not(.onestep-layout-active) .device-card.center-card{box-
 .card-handle:hover,#fullscreen-controls-toggle:hover{transform:translateX(-50%)!important}
 #device-dock-toggle:hover{transform:translate(-50%,0)!important}
 .view-card-action:not(:disabled):hover{transform:translateY(-32px)}
+.onestep-layout .onestep-device-card .view-card-action:hover{transform:translateY(-14px)}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action:hover{transform:none}
 
 /* 更多小弹窗：hover 浅灰底深色字（删除项红字），滚轮只滚菜单不传导外层 */
 .card-menu{overscroll-behavior:contain}
@@ -1905,74 +1933,3 @@ button:not(:disabled):hover,button:not(:disabled):active{transform:none}
 .fullscreen-preview-host.layers-hidden.top-pinned .fullscreen-top-layer{transform:none!important;visibility:visible!important;opacity:1!important;transition:transform .35s ease}
 
 .top-brand-community{font-weight:600;color:#86868b;}
-
-/* ===== OneStep 布局：完全按原版样式（深色壁纸底、状态圆环、导航栏、主屏+侧屏），
-   与其他布局的新设计系统隔离 ===== */
-html.onestep-layout-active body{background:#000}
-html.onestep-layout-active body::before,html.onestep-layout-active body::after{content:"";position:fixed;inset:-18px;pointer-events:none}
-html.onestep-layout-active body::before{z-index:-2;background-color:#080b12;background-image:var(--wallpaper-landscape,none);background-position:center;background-size:cover;background-repeat:no-repeat}
-html.onestep-layout-active body::after{z-index:-1;background:rgba(5,9,16,.46);backdrop-filter:blur(15px) saturate(135%);-webkit-backdrop-filter:blur(15px) saturate(135%)}
-@media(orientation:portrait){html.onestep-layout-active body::before{background-image:var(--wallpaper-portrait,none)}}
-html.onestep-layout-active .top-bar{display:none!important}
-html.onestep-layout-active .console-shell{padding:0 clamp(16px,3vw,52px) 18px!important}
-html.onestep-layout-active .gallery-viewport{width:100vw;height:calc(100vh - 24px)!important;min-height:680px!important;margin:0 calc(50% - 50vw)!important}
-@media(max-width:1050px){html.onestep-layout-active .gallery-viewport{height:calc(100vh - 20px)!important;min-height:620px!important}}
-@media(max-width:640px){html.onestep-layout-active .console-shell{padding-left:12px!important;padding-right:12px!important}html.onestep-layout-active .gallery-viewport{height:calc(100vh - 12px)!important;min-height:545px!important;margin-left:-12px!important;margin-right:-12px!important}}
-/* 底部 Dock 按原版显示（固定底栏），其余布局保持隐藏 */
-html.onestep-layout-active .device-dock{display:block!important}
-html.onestep-layout-active .device-dock.hidden{display:none!important}
-html.onestep-layout-active .device-dock button{height:26px;min-height:26px;padding:0 7px;font-size:8px;border-radius:5px}
-html.onestep-layout-active .device-dock .control-button{width:27px;padding:0;font-size:13px}
-html.onestep-layout-active .device-dock .add-device-button{height:34px;padding:0 12px;font-size:10px;border-radius:7px}
-html.onestep-layout-active .device-dock .stop-button{height:26px;padding:0 9px;font-size:9px;border-radius:5px}
-/* 状态区/导航：原版白字与 PNG 图标 */
-html.onestep-layout-active .onestep-status-area,html.onestep-layout-active .onestep-navigation{color:#f3f4f6}
-html.onestep-layout-active .onestep-metric-label{color:#f3f4f6}
-html.onestep-layout-active .onestep-metric small{color:rgba(255,255,255,.84)}
-html.onestep-layout-active .onestep-metric-ring span{color:#fff}
-html.onestep-layout-active .onestep-nav-title{color:rgba(255,255,255,.525)}
-html.onestep-layout-active .onestep-nav-controls button img{filter:none;opacity:1}
-html.onestep-layout-active .onestep-nav-controls button{border-radius:0}
-/* 卡片：原版顶栏+预览结构，隐藏新设计覆盖层/操作条/菜单/把手 */
-html.onestep-layout-active .onestep-device-card{border:0!important;border-radius:4px!important;outline:none!important;overflow:hidden;background:linear-gradient(155deg,#18263b 0%,#101924 54%,#0a111b 100%)!important;color:#eaf0f8;transition:border-color .25s,box-shadow .25s}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card{border-radius:3px!important}
-html.onestep-layout-active .onestep-device-card.center-card{outline:none!important;box-shadow:0 24px 68px rgba(0,0,0,.58),0 0 38px rgba(83,141,230,.16)!important}
-html.onestep-layout-active .onestep-device-card::before,html.onestep-layout-active .onestep-device-card::after{display:none!important}
-html.onestep-layout-active .onestep-device-card .card-top-layer,
-html.onestep-layout-active .onestep-device-card .card-ops,
-html.onestep-layout-active .onestep-device-card .card-menu,
-html.onestep-layout-active .onestep-device-card .card-handle{display:none!important}
-html.onestep-layout-active .onestep-device-card .card-topline{height:34px;flex:none;padding:7px 9px;display:flex!important;align-items:center;justify-content:space-between;border:0;background:transparent}
-html.onestep-layout-active .onestep-device-card.streaming-card .card-topline{display:none!important}
-html.onestep-layout-active .onestep-device-card .card-name{max-width:214px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;color:#f0f4fb}
-html.onestep-layout-active .onestep-device-card .card-address,html.onestep-layout-active .onestep-device-card .card-state{display:none}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card .card-topline{height:26px;padding:4px 6px}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card .card-name{font-size:8px}
-html.onestep-layout-active .onestep-device-card .card-preview{position:relative!important;inset:auto!important;flex:1;min-height:0;margin:0 8px 7px!important;border:0!important;border-radius:3px!important;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#263d5d,#0b121d 74%)!important}
-html.onestep-layout-active .onestep-device-card .card-preview::before{content:"";display:block!important;position:absolute;inset:0;background:linear-gradient(145deg,#8eafd10f,transparent 42%,#03060d70);pointer-events:none}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card:not(.streaming-card) .card-preview{margin:0 5px 5px!important;border-radius:2px!important}
-html.onestep-layout-active .onestep-device-card.streaming-card .card-preview{position:absolute!important;inset:0!important;margin:0!important;border-radius:inherit!important;background:#080b10!important}
-html.onestep-layout-active .onestep-device-card.streaming-card .card-preview::before{display:none!important}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card.streaming-card .card-preview{border-radius:3px!important}
-html.onestep-layout-active .onestep-device-card .view-card-action,html.onestep-layout-active .onestep-device-card .pair-card-action{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card .view-card-action,html.onestep-layout-active .onestep-side-screen .onestep-device-card .pair-card-action{width:28px;height:28px;min-height:28px}
-html.onestep-layout-active .onestep-device-card .view-card-action{transform:translateY(-14px);transition:transform .18s,background .18s}
-html.onestep-layout-active .onestep-device-card .view-card-action:hover{transform:translateY(-14px) scale(1.04)}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card .view-card-action{transform:none}
-html.onestep-layout-active .onestep-side-screen .onestep-device-card .view-card-action:hover{transform:scale(1.04)}
-html.onestep-layout-active .onestep-device-card .pair-card-action{transition:transform .18s,box-shadow .18s}
-html.onestep-layout-active .onestep-device-card .pair-card-action:hover{transform:scale(1.06)}
-html.onestep-layout-active body{background:#000!important;color:#e8edf5}
-html.onestep-layout-active .device-dock{background:transparent!important;border:1px solid #293a53;border-radius:10px;box-shadow:0 20px 58px #0008,0 1px 0 #ffffff0f inset;color:#eaf0f8;padding:13px 16px 10px}
-html.onestep-layout-active .device-dock-surface{display:block;background:linear-gradient(145deg,rgba(20,33,49,.78),rgba(7,12,20,.7))}
-html.onestep-layout-active .dock-heading h2{color:#e9f0fa;font:600 14px Manrope,sans-serif}
-html.onestep-layout-active .device-status-row{color:#8291a6;border-top:1px solid rgba(158,176,203,.13);border-bottom:1px solid rgba(158,176,203,.13)}
-html.onestep-layout-active .device-status-row b{color:#d7e3f4}
-html.onestep-layout-active .device-dock .control-button,html.onestep-layout-active .device-dock .command-button{border:1px solid #29394e!important;background:#121d2a!important;color:#b6c4d7!important}
-html.onestep-layout-active .device-dock .control-button:hover,html.onestep-layout-active .device-dock .command-button:hover{border-color:#6089c2!important;color:#f0f6ff!important}
-html.onestep-layout-active .device-dock .add-device-button{border:1px solid #344b6c!important;background:#111c2a!important;color:#b9cbe3!important}
-html.onestep-layout-active .device-dock .add-device-button:hover{border-color:#789bc9!important;color:#e5efff!important}
-html.onestep-layout-active .device-dock .stop-button{border:1px solid #633b48!important;background:#291822!important;color:#e6b5bf!important}
-html.onestep-layout-active .device-dock .button-icon{filter:brightness(0) invert(1);opacity:.9}
-html.onestep-layout-active .stream-badge{background:transparent!important;color:#a8b8ce;border:0!important;box-shadow:none!important}
-html.onestep-layout-active .device-dock .control-button{border-radius:5px!important}
