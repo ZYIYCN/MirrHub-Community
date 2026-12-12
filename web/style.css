@@ -1,20 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 :root{font-family:"DM Sans",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e8edf5;background:#080b12;font-synthesis:none;text-rendering:optimizeLegibility;--muted:#8792a4;--line:rgba(158,176,203,.13);--blue:#79a8ff;--green:#60dfa5}
-*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% 42%,rgba(39,66,121,.28),transparent 47%),radial-gradient(ellipse at 80% 0%,rgba(39,68,116,.18),transparent 32%),#080b12}button,input,select{font:inherit}button{cursor:pointer}.console-shell{width:min(1480px,100%);min-height:100vh;margin:auto;padding:0 44px 26px;display:flex;flex-direction:column}.topbar{height:77px;flex:0 0 77px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand,.topbar-actions{display:flex;align-items:center;gap:13px}.brand{font:800 15px Manrope,sans-serif;color:#f3f6fb;letter-spacing:-.3px}.brand-mark{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(145deg,#9ec2ff,#5988ed);color:#0a1323;font-size:16px;box-shadow:0 5px 18px #4d87f14a}.brand-divider{height:19px;border-left:1px solid #394456;margin:0 3px}.brand-caption,.eyebrow,.gallery-count small,.gallery-hint,.settings-status,.control-status,.stream-badge,.dock-footnote,.device-meta{font:9px "DM Mono",monospace;letter-spacing:.7px;color:#7d8ba0}.brand-caption{letter-spacing:1.7px;color:#66768d}.lan-badge{display:flex;align-items:center;gap:8px;color:#9caabd;font:10px "DM Mono",monospace}.green-dot{display:inline-block;width:7px;height:7px;flex:none;border-radius:50%;background:var(--green);box-shadow:0 0 10px #60dfa566}.scan-button{height:34px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #45669a;border-radius:7px;background:linear-gradient(135deg,#1d3556,#162844);color:#cfdef5;font-size:10px;letter-spacing:.2px;box-shadow:0 5px 20px #16305a35;transition:.2s}.scan-button:hover{border-color:#82aef0;transform:translateY(-1px)}.scan-button:disabled{opacity:.55;cursor:wait;transform:none}.scan-button span{font-size:17px;line-height:0}.gallery-intro{height:120px;flex:none;display:flex;align-items:center;justify-content:space-between}.eyebrow{font-size:8px;letter-spacing:2.1px;color:#71839e}.gallery-intro h1{margin:5px 0 3px;font:700 22px Manrope,sans-serif;letter-spacing:-.7px;color:#eff4fc}.gallery-intro p{margin:0;color:#8592a5;font-size:11px}.gallery-count{display:flex;align-items:center;gap:9px;color:#c5d2e6}.gallery-count span{font:500 26px "DM Mono",monospace}.gallery-count small{font-size:8px;letter-spacing:1.6px}
+*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% 42%,rgba(39,66,121,.28),transparent 47%),radial-gradient(ellipse at 80% 0%,rgba(39,68,116,.18),transparent 32%),#080b12}button,input,select{font:inherit}button{cursor:pointer}.console-shell{width:min(1480px,100%);min-height:100vh;margin:auto;padding:0 44px 26px;display:flex;flex-direction:column}.topbar{height:77px;flex:0 0 77px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand,.topbar-actions{display:flex;align-items:center;gap:13px}.brand{font:800 15px Manrope,sans-serif;color:#f3f6fb;letter-spacing:-.3px}.brand-mark{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(145deg,#9ec2ff,#5988ed);color:#0a1323;font-size:16px;box-shadow:0 5px 18px #4d87f14a}.brand-divider{height:19px;border-left:1px solid #394456;margin:0 3px}.brand-caption,.eyebrow,.gallery-count small,.gallery-hint,.settings-status,.control-status,.stream-badge,.dock-footnote,.device-meta{font:9px "DM Mono",monospace;letter-spacing:.7px;color:#7d8ba0}.brand-caption{letter-spacing:1.7px;color:#66768d}.lan-badge{display:flex;align-items:center;gap:8px;color:#9caabd;font:10px "DM Mono",monospace}.green-dot{display:inline-block;width:7px;height:7px;flex:none;border-radius:50%;background:var(--green);box-shadow:0 0 10px #60dfa566}.scan-button{height:34px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #45669a;border-radius:7px;background:linear-gradient(135deg,#1d3556,#162844);color:#cfdef5;font-size:10px;letter-spacing:.2px;box-shadow:0 5px 20px #16305a35;transition:.2s}.scan-button:hover{border-color:#82aef0;}.scan-button:disabled{opacity:.55;cursor:wait;transform:none}.scan-button span{font-size:17px;line-height:0}.gallery-intro{height:120px;flex:none;display:flex;align-items:center;justify-content:space-between}.eyebrow{font-size:8px;letter-spacing:2.1px;color:#71839e}.gallery-intro h1{margin:5px 0 3px;font:700 22px Manrope,sans-serif;letter-spacing:-.7px;color:#eff4fc}.gallery-intro p{margin:0;color:#8592a5;font-size:11px}.gallery-count{display:flex;align-items:center;gap:9px;color:#c5d2e6}.gallery-count span{font:500 26px "DM Mono",monospace}.gallery-count small{font-size:8px;letter-spacing:1.6px}
 .gallery-viewport{position:relative;height:510px;flex:none;overflow:hidden;perspective:1400px;perspective-origin:50% 44%;touch-action:pan-y;user-select:none}.gallery-root{position:absolute;inset:0;overflow:visible}.gallery-root .css3d-renderer{position:absolute;inset:0;overflow:visible}.gallery-root .css3d-renderer>div{overflow:visible!important}.device-card{width:310px;height:468px;position:relative;display:flex;flex-direction:column;border:1px solid #4a5d78;border-radius:13px;background:linear-gradient(150deg,#172337 0%,#101722 58%,#0a1019 100%);box-shadow:0 30px 75px #0008,0 0 26px #5d8acc0a;overflow:hidden;backface-visibility:hidden;color:#eaf0f8;transition:border-color .25s,box-shadow .25s}.device-card.center-card{border-color:#83a9e3;box-shadow:0 35px 90px #000b,0 0 46px #6597e52b}.card-topline{height:55px;flex:none;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff0c;background:#ffffff04}.card-title-wrap{min-width:0}.card-name{max-width:214px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:#f0f4fb}.card-address{margin-top:3px;font:8px "DM Mono",monospace;color:#70809a}.card-state{display:flex;align-items:center;gap:6px;font:8px "DM Mono",monospace;color:#8494ab}.card-state .green-dot{width:6px;height:6px}.card-preview{position:relative;flex:1;min-height:0;margin:12px 12px 0;border:1px solid #34445d;border-radius:8px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#203754,#0b121d 73%)}.card-preview::before{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#8eafd114,transparent 40%,#03060d80);pointer-events:none}.card-phone-glyph{width:52px;height:92px;border:2px solid #5d789e;border-radius:13px;display:grid;place-items:center;color:#98b3d9;font-size:22px;box-shadow:0 0 36px #6298e526;opacity:.72}.card-preview-note{position:absolute;bottom:13px;font:8px "DM Mono",monospace;letter-spacing:.6px;color:#8495ad}.card-footer{height:99px;flex:none;padding:11px 14px 13px;display:flex;flex-direction:column;justify-content:space-between;border-top:1px solid #ffffff0d}.card-footer-meta{display:flex;justify-content:space-between;color:#8391a5;font:8px "DM Mono",monospace}.card-footer-meta strong{color:#c8d6ea;font-weight:500}.card-primary{height:33px;width:100%;border:1px solid #46699d;border-radius:6px;background:linear-gradient(110deg,#294a77,#1a3152);color:#e2ecfc;font-size:10px;font-weight:600;letter-spacing:.2px;transition:.18s}.card-primary:hover{border-color:#9cc0f8;background:linear-gradient(110deg,#365c8e,#24446d)}.card-primary.pair{width:45px;height:45px;align-self:center;border-radius:50%;font-size:24px;line-height:1;padding:0;background:linear-gradient(145deg,#87b7ff,#3972cf);box-shadow:0 8px 30px #3c75d277}.card-footer.pair-footer{justify-content:center}.card-preview .screen-stage{width:100%!important;height:100%!important;max-height:none!important;aspect-ratio:auto!important;margin:0;border:0;border-radius:7px;background:#06090f;box-shadow:none}.card-preview .video-overlay{font-size:9px}.card-preview video{width:100%;height:100%;object-fit:contain}.gallery-empty{position:absolute;inset:30px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#9eacc1}.gallery-empty.visible{display:flex}.gallery-empty h2{margin:13px 0 5px;font:600 16px Manrope,sans-serif;color:#dbe5f5}.gallery-empty p{margin:0 0 15px;font-size:10px;color:#7c8ba2}.empty-orbit{width:62px;height:62px;border:1px solid #54709a;border-radius:50%;display:grid;place-items:center;color:#8aaddd;font-size:35px;box-shadow:0 0 42px #4273b325}.gallery-edge{position:absolute;z-index:3;top:0;bottom:0;width:30px;pointer-events:none}.edge-left{left:0;background:linear-gradient(90deg,#080b12,transparent)}.edge-right{right:0;background:linear-gradient(270deg,#080b12,transparent)}.gallery-hint{height:35px;flex:none;display:flex;align-items:center;justify-content:center;gap:17px;color:#728198;font-size:8px;letter-spacing:1px}.gallery-hint span:first-child,.gallery-hint span:last-child{font-size:13px;color:#879ab5}
 .device-dock{width:min(980px,100%);margin:2px auto 0;padding:13px 16px 10px;border:1px solid #293a53;border-radius:10px;background:linear-gradient(145deg,#101925eF,#0c121ced);box-shadow:0 18px 44px #0006;flex:none}.hidden{display:none!important}.dock-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}.dock-heading h2{margin:3px 0 0;font:600 14px Manrope,sans-serif;color:#e9f0fa}.dock-state{display:flex;align-items:center;gap:13px}.stream-badge{display:flex;align-items:center;gap:6px;font-size:8px;letter-spacing:.3px}.stream-badge .green-dot{width:6px;height:6px}.stream-badge.error{color:#e79595}.stream-badge.error .green-dot{background:#e97575}.stop-button{height:26px;padding:0 9px;border:1px solid #633b48;border-radius:5px;background:#291822;color:#e6b5bf;font-size:9px}.dock-settings{min-height:43px;margin-bottom:8px;padding:7px 0;display:flex;align-items:end;gap:11px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.dock-settings label{display:grid;gap:4px;color:#7e8ca1;font:8px "DM Mono",monospace}.dock-settings select,.dock-settings input{height:25px;border:1px solid #29394e;border-radius:5px;background:#101925;color:#d6deea;font:9px "DM Mono",monospace;outline:none}.dock-settings select{min-width:106px;padding:0 22px 0 7px}.dock-settings input{width:58px;padding:0 6px}.bitrate-input{display:flex;align-items:center;gap:5px;color:#8290a2}.save-settings-button{height:25px;padding:0 9px;border:1px solid #3a5680;border-radius:5px;background:#17283f;color:#b9d1f2;font-size:9px;white-space:nowrap}.settings-status{min-width:100px;align-self:center;font-size:8px;letter-spacing:0}.control-toolbar{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:34px}.control-group{display:flex;align-items:center;gap:4px;min-width:0}.control-button,.command-button{height:26px;border:1px solid #29394e;border-radius:5px;background:#121d2a;color:#b6c4d7}.control-button{width:27px;padding:0;font-size:13px}.command-button{padding:0 7px;font-size:8px;white-space:nowrap}.control-button:hover,.command-button:hover{border-color:#6089c2;color:#f0f6ff}.command-select,.control-text,.package-input{height:26px;border:1px solid #29394e;border-radius:5px;background:#0f1824;color:#d6deea;outline:none;font:8px "DM Mono",monospace}.command-select{width:82px;padding:0 5px}.control-text{width:125px;padding:0 7px}.package-input{width:130px;padding:0 7px}.control-status{max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px;letter-spacing:0}.control-status.ready{color:#70c99c}.control-status.error,.settings-status.error{color:#e89595}.screen-stage{position:relative;display:block;width:100%;height:100%;overflow:hidden;border:1px solid #31445d;border-radius:10px;background:#080b10}.screen-stage:focus-visible{outline:2px solid #6c9cff}.screen-stage.control-ready{cursor:crosshair}video{display:block;width:100%;height:100%;object-fit:contain;background:#080b10;pointer-events:none}.video-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#080c12bd;color:#9ba9bc;font-size:10px}.video-overlay.ready{opacity:0;pointer-events:none;transition:opacity .35s}.video-overlay.failed{background:#0b1018d9;color:#e6a3a3}.loader{width:19px;height:19px;border:2px solid #34465c;border-top-color:#86b0f7;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.failed .loader{display:none}.dock-footnote{padding:7px 1px 0;display:flex;justify-content:space-between;font-size:7px;letter-spacing:.2px}.main-footer{margin-top:auto;padding-top:18px;display:flex;justify-content:space-between;color:#59677c;font:8px "DM Mono",monospace;letter-spacing:.2px}
-.pair-dialog{width:min(390px,calc(100% - 32px));padding:0;border:1px solid #415777;border-radius:13px;background:linear-gradient(145deg,#172337,#0d141e);color:#eaf0f8;box-shadow:0 28px 100px #000b}.pair-dialog::backdrop{background:#02050bc9;backdrop-filter:blur(8px)}.pair-dialog form{position:relative;padding:27px}.dialog-close{position:absolute;right:13px;top:9px;border:0;background:none;color:#8c9db4;font-size:24px}.pair-dialog h2{margin:6px 0 8px;font:700 20px Manrope,sans-serif}.pair-dialog p{margin:0 0 21px;color:#91a0b5;font-size:11px;line-height:1.6}.pair-code-label{display:grid;gap:7px;color:#aab8ca;font:9px "DM Mono",monospace}.pair-code-label input{height:48px;padding:0 13px;border:1px solid #374c6a;border-radius:7px;background:#0b121d;color:#f2f7ff;font:24px "DM Mono",monospace;letter-spacing:7px;text-align:center;outline:none}.pair-code-label input:focus{border-color:#81a9e6}.pair-error{min-height:24px;padding-top:6px;color:#ed9797;font-size:9px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px}.dialog-cancel{height:34px;padding:0 14px;border:1px solid #34445b;border-radius:6px;background:#111a27;color:#aab6c6;font-size:10px}
+.pair-dialog{width:min(390px,calc(100% - 32px));padding:0;border:1px solid #415777;border-radius:13px;background:linear-gradient(145deg,#172337,#0d141e);color:#eaf0f8;box-shadow:0 28px 100px #000b}.pair-dialog::backdrop{background:#02050bc9;}.pair-dialog form{position:relative;padding:27px}.dialog-close{position:absolute;right:13px;top:9px;border:0;background:none;color:#8c9db4;font-size:24px}.pair-dialog h2{margin:6px 0 8px;font:700 20px Manrope,sans-serif}.pair-dialog p{margin:0 0 21px;color:#91a0b5;font-size:11px;line-height:1.6}.pair-code-label{display:grid;gap:7px;color:#aab8ca;font:9px "DM Mono",monospace}.pair-code-label input{height:48px;padding:0 13px;border:1px solid #374c6a;border-radius:7px;background:#0b121d;color:#f2f7ff;font:24px "DM Mono",monospace;letter-spacing:7px;text-align:center;outline:none}.pair-code-label input:focus{border-color:#81a9e6}.pair-error{min-height:24px;padding-top:6px;color:#ed9797;font-size:9px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px}.dialog-cancel{height:34px;padding:0 14px;border:1px solid #34445b;border-radius:6px;background:#111a27;color:#aab6c6;font-size:10px}
 @media(max-width:1050px){.console-shell{padding:0 22px 22px}.gallery-viewport{height:480px}.device-card{width:286px;height:440px}.control-toolbar{flex-wrap:wrap;justify-content:flex-start}.control-text{width:160px}.app-controls{margin-left:auto}.control-status{max-width:100px}}
 @media(max-width:640px){.console-shell{padding:0 12px 14px}.topbar{height:62px;flex-basis:62px}.brand{gap:8px;font-size:13px}.brand-caption{font-size:7px}.lan-badge{display:none}.scan-button{height:31px;padding:0 9px;font-size:9px}.gallery-intro{height:98px}.gallery-intro h1{font-size:19px}.gallery-intro p{max-width:260px;font-size:9px;line-height:1.6}.gallery-viewport{height:445px;perspective:1100px}.device-card{width:270px;height:415px}.card-footer{height:92px}.gallery-hint{height:27px}.device-dock{padding:11px 10px 8px}.dock-settings{gap:7px;overflow-x:auto}.dock-settings select{min-width:90px}.settings-status{display:none}.dock-heading h2{font-size:12px}.control-toolbar{max-height:74px;overflow-x:auto;align-items:flex-start}.control-group{flex:none}.text-controls{min-width:395px}.app-controls{margin-left:0;min-width:250px}.control-status{display:none}.control-text{width:115px}.package-input{width:110px}.main-footer{font-size:7px}}
 .device-card{transition:border-color .25s,box-shadow .25s}
 .pair-card-action{position:relative;z-index:1;width:74px;height:74px;padding:0;border:1px solid #8bb5f7;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#87b7ff,#3972cf);color:#071323;box-shadow:0 12px 38px #3c75d288;transition:transform .18s,box-shadow .18s}
 .pair-card-action span{font-size:31px;line-height:1;transform:translateY(5px)}
-.pair-card-action:hover{transform:scale(1.06);box-shadow:0 15px 44px #4c88e6aa}
+.pair-card-action:hover{box-shadow:0 15px 44px #4c88e6aa}
 .pair-footer-copy{display:grid;gap:6px;text-align:center}
 .pair-footer-copy strong{font-size:10px;color:#c8d6ea}
 .pair-footer-copy span{font:8px "DM Mono",monospace;color:#718199}
 .scan-dialog{width:min(420px,calc(100% - 28px));padding:0;border:1px solid #405a7e;border-radius:10px;background:#0d1622;color:#edf4ff;box-shadow:0 30px 110px #000d}
-.scan-dialog::backdrop{background:#02050bd9;backdrop-filter:blur(8px)}
+.scan-dialog::backdrop{background:#02050bd9;}
 .scan-loader{padding:34px 30px 28px;text-align:center}
 .scan-results{padding:0 20px 20px}
 .scan-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;color:#dce8fa;font-size:11px}
@@ -51,7 +51,7 @@
 .card-preview-note{bottom:20px}
 .view-card-action{position:relative;z-index:1;width:90px;height:90px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#e8f0fc;color:#102038;box-shadow:0 15px 44px #0008,0 0 35px #82aef044;transform:translateY(-32px);transition:transform .18s,background .18s}
 .view-card-action span{font-size:24px;line-height:1;transform:translate(2px,7px)}
-.view-card-action:hover{transform:translateY(-32px) scale(1.06);background:#fff}
+.view-card-action:hover{background:#fff}
 .card-waiting{position:relative;z-index:1;display:grid;justify-items:center;gap:18px;color:#8291a6;font-size:10px}
 .streaming-card{border-color:#6f94c8;background:linear-gradient(150deg,#172337 0%,#101722 58%,#0a1019 100%)}
 .streaming-card .card-topline,.streaming-card .card-preview-note{display:none}
@@ -85,27 +85,27 @@
 .console-shell{min-height:100vh;padding-bottom:18px}
 .gallery-viewport{height:calc(100vh - 24px);min-height:680px;margin:0}
 .device-card{width:420px;height:620px}
-.device-dock{position:fixed;z-index:20;left:clamp(12px,3vw,52px);right:clamp(12px,3vw,52px);bottom:14px;width:auto;max-width:none;margin:0;background:#0d1622f2;backdrop-filter:blur(16px)}
+.device-dock{position:fixed;z-index:20;left:clamp(12px,3vw,52px);right:clamp(12px,3vw,52px);bottom:14px;width:auto;max-width:none;margin:0;background:#0d1622f2;}
 .device-dock.empty-dock{padding:10px 14px}
 .device-dock.empty-dock .dock-heading{margin:0}
 .device-dock.empty-dock .dock-settings,.device-dock.empty-dock .control-toolbar,.device-dock.empty-dock .stream-badge,.device-dock.empty-dock .stop-button{display:none!important}
 .main-footer,.gallery-hint{display:none!important}
 @media(max-width:1050px){.gallery-viewport{height:calc(100vh - 20px);min-height:620px}.device-card{width:380px;height:560px}}
 @media(max-width:640px){.gallery-viewport{height:calc(100vh - 12px);min-height:545px}.device-card{width:340px;height:510px}.device-dock{left:10px;right:10px;bottom:10px}}
-.device-status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-x:auto;padding:8px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:#8291a6;font:9px "DM Mono",monospace;white-space:nowrap}.device-status-row span{display:flex;gap:5px}.device-status-row b{color:#d7e3f4;font-weight:500}.control-toolbar{justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}.control-toolbar>.control-group{flex:none}.quality-controls{align-items:end;padding-right:9px;border-right:1px solid var(--line)}.quality-controls label{display:grid;grid-template-columns:auto;gap:3px;color:#7e8ca1;font:8px "DM Mono",monospace}.quality-controls select,.quality-controls input{height:24px;min-width:54px;border:1px solid #29394e;border-radius:4px;background:#101925;color:#d6deea;font:9px "DM Mono",monospace;padding:0 5px}.quality-controls input{width:58px}.quality-controls small{display:none}.device-dock .dock-settings{display:none}.feature-dialog{width:min(560px,calc(100% - 24px));max-height:min(86vh,760px);overflow:auto;padding:26px;border:1px solid #415777;border-radius:13px;background:linear-gradient(145deg,#172337,#0d141e);color:#eaf0f8;box-shadow:0 28px 100px #000b}.feature-dialog::backdrop{background:#02050bc9;backdrop-filter:blur(8px)}.feature-dialog h2{margin:6px 0 18px;font:700 20px Manrope,sans-serif}.feature-dialog form{position:relative}.feature-dialog .dialog-close{position:absolute;right:0;top:-13px;border:0;background:none;color:#8c9db4;font-size:24px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.form-grid label{display:grid;gap:5px;color:#aab8ca;font:9px "DM Mono",monospace}.form-grid .wide{grid-column:1/-1}.form-grid input,.form-grid select{height:34px;min-width:0;padding:0 9px;border:1px solid #34465e;border-radius:5px;background:#0b121d;color:#e5edf8;font-size:11px}.notify-options{display:flex;gap:18px;margin:14px 0;color:#aab8ca;font-size:10px}.dialog-note{color:#91a0b5;font-size:10px;line-height:1.5}.dialog-error{min-height:24px;padding-top:6px;color:#ed9797;font-size:10px}.file-dialog{width:min(700px,calc(100% - 24px))}.file-breadcrumb{padding:8px 0;color:#8ba1c0;font-size:10px}.file-breadcrumb button{border:0;background:none;color:#a9c8f5;font-size:10px}.file-list{max-height:55vh;overflow:auto;border:1px solid #29394e;border-radius:7px}.file-entry{min-height:38px;padding:7px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffffff0b;color:#dbe5f3;font-size:10px}.file-entry:last-child{border-bottom:0}.file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.directory-entry{border:0;background:none;color:#dce9fb;text-align:left;cursor:pointer}.file-entry small{color:#8190a5;font:9px "DM Mono",monospace}.download-file{color:#a9c8f5;text-decoration:none}.drop-zone{min-height:96px;padding:20px;display:grid;place-content:center;border:1px dashed #506d96;border-radius:8px;background:#0b1420;color:#a9b9cf;text-align:center;font-size:11px}.drop-zone button{display:inline;border:0;background:none;color:#a9c8f5;text-decoration:underline}.drop-zone.drag-over{border-color:#9bc1ff;background:#15253a}.selection-list{min-height:34px;margin-top:10px;color:#bdcadd;font-size:10px;line-height:1.7;overflow-wrap:anywhere}@media(max-width:640px){.device-status-row{justify-content:flex-start}.feature-dialog{padding:22px 17px}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.notify-options{gap:10px;flex-wrap:wrap}.control-toolbar{max-height:74px}}
-.add-device-button{height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #344b6c;border-radius:7px;background:#111c2a;color:#b9cbe3;font-size:10px;white-space:nowrap;transition:.2s}.add-device-button span{font-size:15px;line-height:0}.add-device-button:hover{border-color:#789bc9;color:#e5efff;transform:translateY(-1px)}.add-device-dialog .form-grid{margin-bottom:10px}.add-device-dialog .dialog-note{margin-bottom:4px}
+.device-status-row{display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-x:auto;padding:8px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:#8291a6;font:9px "DM Mono",monospace;white-space:nowrap}.device-status-row span{display:flex;gap:5px}.device-status-row b{color:#d7e3f4;font-weight:500}.control-toolbar{justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}.control-toolbar>.control-group{flex:none}.quality-controls{align-items:end;padding-right:9px;border-right:1px solid var(--line)}.quality-controls label{display:grid;grid-template-columns:auto;gap:3px;color:#7e8ca1;font:8px "DM Mono",monospace}.quality-controls select,.quality-controls input{height:24px;min-width:54px;border:1px solid #29394e;border-radius:4px;background:#101925;color:#d6deea;font:9px "DM Mono",monospace;padding:0 5px}.quality-controls input{width:58px}.quality-controls small{display:none}.device-dock .dock-settings{display:none}.feature-dialog{width:min(560px,calc(100% - 24px));max-height:min(86vh,760px);overflow:auto;padding:26px;border:1px solid #415777;border-radius:13px;background:linear-gradient(145deg,#172337,#0d141e);color:#eaf0f8;box-shadow:0 28px 100px #000b}.feature-dialog::backdrop{background:#02050bc9;}.feature-dialog h2{margin:6px 0 18px;font:700 20px Manrope,sans-serif}.feature-dialog form{position:relative}.feature-dialog .dialog-close{position:absolute;right:0;top:-13px;border:0;background:none;color:#8c9db4;font-size:24px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.form-grid label{display:grid;gap:5px;color:#aab8ca;font:9px "DM Mono",monospace}.form-grid .wide{grid-column:1/-1}.form-grid input,.form-grid select{height:34px;min-width:0;padding:0 9px;border:1px solid #34465e;border-radius:5px;background:#0b121d;color:#e5edf8;font-size:11px}.notify-options{display:flex;gap:18px;margin:14px 0;color:#aab8ca;font-size:10px}.dialog-note{color:#91a0b5;font-size:10px;line-height:1.5}.dialog-error{min-height:24px;padding-top:6px;color:#ed9797;font-size:10px}.file-dialog{width:min(700px,calc(100% - 24px))}.file-breadcrumb{padding:8px 0;color:#8ba1c0;font-size:10px}.file-breadcrumb button{border:0;background:none;color:#a9c8f5;font-size:10px}.file-list{max-height:55vh;overflow:auto;border:1px solid #29394e;border-radius:7px}.file-entry{min-height:38px;padding:7px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffffff0b;color:#dbe5f3;font-size:10px}.file-entry:last-child{border-bottom:0}.file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.directory-entry{border:0;background:none;color:#dce9fb;text-align:left;cursor:pointer}.file-entry small{color:#8190a5;font:9px "DM Mono",monospace}.download-file{color:#a9c8f5;text-decoration:none}.drop-zone{min-height:96px;padding:20px;display:grid;place-content:center;border:1px dashed #506d96;border-radius:8px;background:#0b1420;color:#a9b9cf;text-align:center;font-size:11px}.drop-zone button{display:inline;border:0;background:none;color:#a9c8f5;text-decoration:underline}.drop-zone.drag-over{border-color:#9bc1ff;background:#15253a}.selection-list{min-height:34px;margin-top:10px;color:#bdcadd;font-size:10px;line-height:1.7;overflow-wrap:anywhere}@media(max-width:640px){.device-status-row{justify-content:flex-start}.feature-dialog{padding:22px 17px}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.notify-options{gap:10px;flex-wrap:wrap}.control-toolbar{max-height:74px}}
+.add-device-button{height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #344b6c;border-radius:7px;background:#111c2a;color:#b9cbe3;font-size:10px;white-space:nowrap;transition:.2s}.add-device-button span{font-size:15px;line-height:0}.add-device-button:hover{border-color:#789bc9;color:#e5efff;}.add-device-dialog .form-grid{margin-bottom:10px}.add-device-dialog .dialog-note{margin-bottom:4px}
 @media(max-width:640px){.dock-state{gap:7px}.add-device-button{height:31px;padding:0 8px;font-size:9px}.device-dock.empty-dock .dock-state{gap:6px}.device-dock.empty-dock .stream-badge{display:none}}
 .device-fullscreen-dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;border:0;background:#05080e;color:#eaf0f8}
 .device-fullscreen-dialog[open]{display:block}
 .device-fullscreen-dialog::backdrop{background:#05080e}
 .fullscreen-preview-host{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#000}
 .fullscreen-preview-host:fullscreen{width:100vw;height:100vh;background:#000}
-.fullscreen-device-controls{position:absolute;z-index:10;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));height:58px;padding:6px;display:flex;align-items:stretch;gap:6px;border-radius:18px;background:rgba(9,16,27,.72);box-shadow:0 12px 36px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.24);backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%);pointer-events:none;opacity:0;transform:translate(-50%,calc(100% + 28px));transition:transform .28s ease,opacity .2s ease}
+.fullscreen-device-controls{position:absolute;z-index:10;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));height:58px;padding:6px;display:flex;align-items:stretch;gap:6px;border-radius:18px;background:rgba(9,16,27,.72);box-shadow:0 12px 36px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.24);pointer-events:none;opacity:0;transform:translate(-50%,calc(100% + 28px));transition:transform .28s ease,opacity .2s ease}
 .fullscreen-device-controls.visible{pointer-events:auto;opacity:1;transform:translate(-50%,0)}
 .fullscreen-device-controls button{min-width:0;height:100%;padding:0;flex:1;display:grid;place-items:center;border-radius:13px!important}
 .fullscreen-device-controls button .button-icon{width:19px;height:19px}
 .fullscreen-device-controls button:hover{transform:none}
-#fullscreen-controls-toggle{position:absolute;z-index:11;left:50%;bottom:0;width:58px;height:28px;padding:0;display:grid;place-items:center;border-radius:16px 16px 0 0!important;background:rgba(9,16,27,.72)!important;box-shadow:0 8px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:1;transform:translateX(-50%);transition:transform .22s ease,opacity .18s ease}
+#fullscreen-controls-toggle{position:absolute;z-index:11;left:50%;bottom:0;width:58px;height:28px;padding:0;display:grid;place-items:center;border-radius:16px 16px 0 0!important;background:rgba(9,16,27,.72)!important;box-shadow:0 8px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important;opacity:1;transform:translateX(-50%);transition:transform .22s ease,opacity .18s ease}
 #fullscreen-controls-toggle .button-icon{width:17px;height:17px;transform:rotate(-90deg)}
 #fullscreen-controls-toggle.hidden-control{pointer-events:none;opacity:0;transform:translate(-50%,18px)}
 .fullscreen-preview.card-preview{width:var(--fullscreen-width,100vw)!important;height:var(--fullscreen-height,100dvh)!important;max-width:100vw!important;max-height:100dvh!important;aspect-ratio:var(--fullscreen-aspect,0.45)!important;min-height:0!important;flex:none!important;margin:0!important;border:0!important;border-radius:0!important;background:#000}
@@ -120,22 +120,22 @@
 @media(max-width:640px){.gallery-viewport{margin-left:-12px;margin-right:-12px}}
 .device-dock{isolation:isolate;background:transparent;box-shadow:0 20px 58px #0008,0 1px 0 #ffffff0f inset}
 .device-dock-visual{position:absolute;z-index:0;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;contain:paint}
-.device-dock-glass{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(145deg,rgba(20,33,49,.78),rgba(7,12,20,.7));backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);overflow:hidden}
+.device-dock-surface{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(145deg,rgba(20,33,49,.78),rgba(7,12,20,.7));overflow:hidden}
 .device-dock>.dock-heading,.device-dock>.device-status-row,.device-dock>.control-toolbar{position:relative;z-index:2}
-@media(prefers-reduced-transparency:reduce){.device-dock-glass{background:#0d1622f5;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){.device-dock-surface{background:#0d1622f5;}}
+.device-dock-toggle{display:none}
 .concurrency-controls{align-items:center;gap:5px;padding-right:9px;border-right:1px solid var(--line);white-space:nowrap}.concurrency-controls label,.concurrency-controls>span{color:#7e8ca1;font:8px "DM Mono",monospace}.concurrency-controls input{width:54px;height:24px;padding:0 5px;border:1px solid #29394e;border-radius:4px;background:#101925;color:#d6deea;font:9px "DM Mono",monospace}.concurrency-status{min-width:42px;font-size:8px;color:#8494ab}.concurrency-status.error{color:#e89595}
 .card-preview{background:transparent}.card-preview::before{display:none}.card-preview-note{display:none}
 
-/* Apple-inspired Liquid Glass material system. Depth comes from tint, light and
-   shadow rather than the gray outlines used by the original console theme. */
+
 :root{
-  --glass-clear:rgba(255,255,255,.075);
-  --glass-soft:rgba(19,31,49,.58);
-  --glass-deep:rgba(7,13,23,.72);
-  --glass-highlight:rgba(255,255,255,.22);
-  --glass-blue:rgba(105,166,255,.34);
-  --glass-shadow:0 18px 48px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.035);
-  --glass-control-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -8px 18px rgba(0,0,0,.1);
+  --surface-clear:rgba(255,255,255,.075);
+  --surface-soft:rgba(19,31,49,.58);
+  --surface-deep:rgba(7,13,23,.72);
+  --surface-highlight:rgba(255,255,255,.22);
+  --surface-blue:rgba(105,166,255,.34);
+  --surface-shadow:0 18px 48px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.035);
+  --control-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -8px 18px rgba(0,0,0,.1);
 }
 
 button,input,select,dialog,.device-card,.device-dock,.file-list,.drop-zone,.empty-orbit{border:0}
@@ -144,7 +144,7 @@ button:focus{outline:none}
 button::-moz-focus-inner{border:0}
 button img{pointer-events:none;user-select:none;-webkit-user-drag:none}
 button:not(:disabled):active{transform:scale(.96)}
-button:focus-visible,input:focus-visible,select:focus-visible,.session-viewer:focus-visible{outline:0;box-shadow:0 0 0 2px rgba(255,255,255,.48),var(--glass-control-shadow)}
+button:focus-visible,input:focus-visible,select:focus-visible,.session-viewer:focus-visible{outline:0;box-shadow:0 0 0 2px rgba(255,255,255,.48),var(--control-shadow)}
 
 .toast-region{
   position:fixed;
@@ -160,8 +160,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,.session-viewer:fo
   background:rgba(16,24,36,.9);
   color:#edf4ff;
   box-shadow:0 14px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18);
-  backdrop-filter:blur(20px) saturate(140%);
-  -webkit-backdrop-filter:blur(20px) saturate(140%);
+  
+  
   font:500 12px/1.4 Manrope,"Segoe UI",sans-serif;
   text-align:center;
   pointer-events:none;
@@ -179,9 +179,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.session-viewer:fo
   border:0;
   border-radius:8px;
   background:linear-gradient(145deg,rgba(45,68,99,.48),rgba(12,21,34,.64) 52%,rgba(5,10,18,.76));
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  box-shadow:0 34px 90px rgba(0,0,0,.55),inset 0 1px 0 var(--glass-highlight),inset 1px 0 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(255,255,255,.035);
+  
+  
+  box-shadow:0 34px 90px rgba(0,0,0,.55),inset 0 1px 0 var(--surface-highlight),inset 1px 0 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(255,255,255,.035);
 }
 .device-card::after{
   content:"";
@@ -194,7 +194,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.session-viewer:fo
   opacity:.72;
 }
 .device-card.center-card{border:0;box-shadow:0 42px 110px rgba(0,0,0,.62),0 0 55px rgba(93,151,239,.18),inset 0 1px 0 rgba(255,255,255,.29),inset 1px 0 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(255,255,255,.04)}
-.device-card.streaming-card{background:#05080d;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 38px 100px rgba(0,0,0,.68),0 0 52px rgba(83,141,230,.16)}
+.device-card.streaming-card{background:#05080d;box-shadow:0 38px 100px rgba(0,0,0,.68),0 0 52px rgba(83,141,230,.16)}
 .device-card.streaming-card::after{display:none}
 .card-topline{border:0;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent)}
 .card-preview{border:0;background:linear-gradient(155deg,rgba(104,154,224,.13),rgba(5,11,20,.16))}
@@ -205,12 +205,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,.session-viewer:fo
   border-radius:20px;
   box-shadow:0 22px 65px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.2),inset 1px 0 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(255,255,255,.035);
 }
-.device-dock-glass{
+.device-dock-surface{
   border:0;
   border-radius:inherit;
   background:linear-gradient(145deg,rgba(39,59,86,.52),rgba(7,13,23,.68));
-  backdrop-filter:blur(26px) saturate(165%);
-  -webkit-backdrop-filter:blur(26px) saturate(165%);
+  
+  
 }
 .device-status-row,.quality-controls,.concurrency-controls{border:0}
 .device-status-row{margin:4px 0 8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
@@ -222,15 +222,15 @@ button{
   border-radius:999px!important;
   color:#fff!important;
   background:linear-gradient(180deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 48%,rgba(255,255,255,.055))!important;
-  backdrop-filter:blur(24px) saturate(125%);
-  -webkit-backdrop-filter:blur(24px) saturate(125%);
+  
+  
   box-shadow:0 9px 26px rgba(0,0,0,.26),inset 0 1.5px 0 rgba(255,255,255,.42),inset 1px 0 0 rgba(255,255,255,.12),inset 0 -10px 20px rgba(255,255,255,.025)!important;
 }
 button:not(:disabled):hover{
   color:#fff!important;
   background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.045) 48%,rgba(255,255,255,.085))!important;
   box-shadow:0 12px 30px rgba(0,0,0,.3),inset 0 1.5px 0 rgba(255,255,255,.58),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -10px 20px rgba(255,255,255,.04)!important;
-  transform:translateY(-1px);
+  
 }
 button:disabled{opacity:.48}
 
@@ -238,8 +238,8 @@ button:disabled{opacity:.48}
   border:0;
   color:#f0f5fc;
   background:rgba(5,11,20,.42);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
+  
+  
   box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -8px 20px rgba(0,0,0,.13),0 6px 16px rgba(0,0,0,.12);
 }
 select option{background:#101927;color:#edf4ff}
@@ -249,11 +249,11 @@ select option{background:#101927;color:#edf4ff}
   border-radius:20px;
   color:#edf4ff;
   background:linear-gradient(145deg,rgba(42,62,88,.78),rgba(8,15,26,.88));
-  backdrop-filter:blur(30px) saturate(155%);
-  -webkit-backdrop-filter:blur(30px) saturate(155%);
+  
+  
   box-shadow:0 34px 120px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.24),inset 1px 0 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(255,255,255,.04);
 }
-.pair-dialog::backdrop,.scan-dialog::backdrop,.feature-dialog::backdrop{background:rgba(1,4,9,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pair-dialog::backdrop,.scan-dialog::backdrop,.feature-dialog::backdrop{background:rgba(1,4,9,.68);}
 .dialog-close{color:#edf5ff}
 .file-list{border:0;padding:4px;display:grid;gap:4px;background:rgba(3,8,15,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .file-entry{border:0;border-radius:6px;background:rgba(255,255,255,.035)}
@@ -268,8 +268,8 @@ select option{background:#101927;color:#edf4ff}
 input[type=checkbox],input[type=radio]{accent-color:#8ab9ff}
 
 @media(prefers-reduced-transparency:reduce){
-  button,.device-card,.device-dock-glass,.pair-dialog,.scan-dialog,.feature-dialog{backdrop-filter:none;-webkit-backdrop-filter:none}
-  .device-card{background:#101a28}.device-dock-glass{background:#0d1622f5}
+  button,.device-card,.device-dock-surface,.pair-dialog,.scan-dialog,.feature-dialog{}
+  .device-card{background:#101a28}.device-dock-surface{background:#0d1622f5}
 }
 
 /* Dock actions stay on one row when possible and wrap button-by-button. */
@@ -339,7 +339,7 @@ input[type=checkbox],input[type=radio]{accent-color:#8ab9ff}
 .settings-fields-single{grid-template-columns:1fr}
 .audio-forward-toggle{display:flex;align-items:center;gap:9px;margin-top:13px;color:#eaf3ff;font-size:12px;cursor:pointer}
 .audio-forward-toggle input{width:18px;height:18px;accent-color:#55c6ff}
-.audio-enable-button{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:11px 18px;color:#fff;background:rgba(10,18,30,.78);backdrop-filter:blur(10px);font-size:13px;cursor:pointer;pointer-events:auto}
+.audio-enable-button{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:11px 18px;color:#fff;background:rgba(10,18,30,.78);font-size:13px;cursor:pointer;pointer-events:auto}
 .audio-enable-button[hidden]{display:none}
 .settings-fields label{min-width:0;display:grid;gap:6px;color:#9eacc0;font:9px "DM Mono",monospace}
 .settings-fields select,.settings-fields input{width:100%;height:34px;min-width:0;padding:0 9px;border-radius:7px;color:#f0f5fc;background:rgba(5,11,20,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -8px 20px rgba(0,0,0,.13),0 6px 16px rgba(0,0,0,.12)}
@@ -374,7 +374,7 @@ input[type=checkbox],input[type=radio]{accent-color:#8ab9ff}
   background:rgba(255,255,255,.055);
   transition:background .18s,transform .18s;
 }
-.settings-github-link:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.settings-github-link:hover{background:rgba(255,255,255,.12);}
 .settings-github-link:focus-visible{outline:2px solid #79a8ff;outline-offset:2px}
 .settings-github-link img{width:20px;height:20px;display:block;filter:invert(1);opacity:.86}
 
@@ -406,7 +406,7 @@ input[type=checkbox],input[type=radio]{accent-color:#8ab9ff}
   color:#102038!important;
   background:#e8f0fc!important;
   box-shadow:0 15px 44px #0008,0 0 35px #82aef044!important;
-  transform:translateY(-32px);
+  
 }
 .device-card .connect-card-action,
 .device-card .connect-card-action:not(:disabled):hover{
@@ -423,7 +423,7 @@ input[type=checkbox],input[type=radio]{accent-color:#8ab9ff}
 .device-card .view-card-action span,
 .device-card .pair-card-action span{line-height:1;transform:none}
 
-/* Dialogs share the same liquid-glass material as the bottom control dock. */
+
 dialog.pair-dialog,
 dialog.scan-dialog,
 dialog.feature-dialog{
@@ -431,16 +431,16 @@ dialog.feature-dialog{
   border-radius:20px;
   color:#edf4ff;
   background:linear-gradient(145deg,rgba(39,59,86,.52),rgba(7,13,23,.68));
-  backdrop-filter:blur(26px) saturate(165%);
-  -webkit-backdrop-filter:blur(26px) saturate(165%);
+  
+  
   box-shadow:0 22px 65px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.2),inset 1px 0 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(255,255,255,.035);
 }
 dialog.pair-dialog::backdrop,
 dialog.scan-dialog::backdrop,
 dialog.feature-dialog::backdrop{
   background:rgba(1,4,9,.68);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
+  
+  
 }
 dialog :is(.settings-section,.file-list,.drop-zone,.permission-path){
   border:0;
@@ -477,13 +477,13 @@ dialog .dialog-close{
 @media(prefers-reduced-transparency:reduce){
   dialog.pair-dialog,
   dialog.scan-dialog,
-  dialog.feature-dialog{background:#0d1622f5;backdrop-filter:none;-webkit-backdrop-filter:none}
+  dialog.feature-dialog{background:#0d1622f5;}
 }
 
 /* Keep device status positions fixed while allowing rows to wrap with the dock. */
 .device-status-row{
   display:grid;
-  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-template-columns:repeat(6,minmax(0,1fr));
   grid-auto-flow:row;
   align-items:center;
   justify-content:initial;
@@ -547,7 +547,7 @@ dialog.device-settings-dialog::-webkit-scrollbar{display:none;width:0;height:0}
 .spinning-icon{animation:icon-spin .8s linear infinite}
 @keyframes icon-spin{to{transform:rotate(360deg)}}
 
-/* Match card playback actions to the frosted glass controls in the dock. */
+
 .device-card:not(.streaming-card) .card-preview{overflow:visible}
 .device-card .view-card-action,
 .device-card .connect-card-action{
@@ -635,8 +635,17 @@ dialog.device-settings-dialog::-webkit-scrollbar{display:none;width:0;height:0}
     overscroll-behavior-y:none;
     border-radius:16px;
     touch-action:manipulation;
+    transform:translateY(0);
+    transition:transform .28s ease;
+    will-change:transform;
   }
-  .device-dock.dock-scrollable{overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:thin}
+  #device-dock.mobile-dock-collapsed{transform:translateY(100%)}
+  .device-dock.mobile-dock-expanded{transform:translateY(0)}
+  #device-dock-toggle{position:fixed;z-index:30;left:50%;bottom:max(8px,env(safe-area-inset-bottom,0px));width:58px;height:28px;padding:0;display:grid;place-items:center;border-radius:16px 16px 0 0!important;background:rgba(9,16,27,.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);transition:transform .22s ease,opacity .18s ease,visibility .18s}
+  #device-dock.mobile-dock-collapsed:not(.hidden) + #device-dock-toggle{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+  #device-dock-toggle img{width:17px;height:17px;transform:rotate(-90deg)}
+  #device-dock-toggle:hover{}
+  .device-dock.dock-scrollable{overflow-y:hidden;overscroll-behavior-y:none;touch-action:manipulation;scrollbar-width:none}
   .device-dock.empty-dock{padding:14px}
   .dock-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:12px;margin-bottom:12px}
   .dock-device-summary{min-width:0;flex:1 1 auto;gap:6px}
@@ -683,7 +692,7 @@ dialog.device-settings-dialog::-webkit-scrollbar{display:none;width:0;height:0}
   .control-button{width:44px;height:44px;font-size:19px}
   .command-button{min-height:44px;padding:0 13px;font-size:12px}
   .command-select{width:132px;height:44px;padding:0 10px;font-size:12px}
-  #files-open,#transfer-open,#system-command{display:none!important}
+  #screen-on-button,#install-open,#files-open,#transfer-open,#system-command{display:none!important}
   .control-row .control-status{max-width:100%;padding:6px;font-size:11px;line-height:1.4}
   .card-topline{height:58px;padding:13px 15px}
   .card-name{max-width:190px;font-size:14px}
@@ -795,13 +804,13 @@ dialog.device-settings-dialog::-webkit-scrollbar{display:none;width:0;height:0}
   flex:none;
 }
 .device-tile-item{min-width:0;display:flex;flex-direction:column;align-items:stretch;flex:none}
-.tile-device-controls{width:100%;height:var(--tile-control-height,46px);margin-top:8px;padding:5px;display:flex;align-items:stretch;gap:5px;border-radius:12px;background:rgba(18,28,43,.86);box-shadow:0 12px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.17);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.tile-device-controls{width:100%;height:var(--tile-control-height,46px);margin-top:8px;padding:5px;display:flex;align-items:stretch;gap:5px;border-radius:12px;background:rgba(18,28,43,.86);box-shadow:0 12px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.17);}
 .tile-device-controls button{min-width:0;height:100%;padding:0;flex:1;display:grid;place-items:center;border-radius:8px!important}
 .tile-device-controls button .button-icon{width:max(13px,min(18px,calc(var(--tile-control-height,46px) - 24px)));height:max(13px,min(18px,calc(var(--tile-control-height,46px) - 24px)))}
 .tile-device-controls button:hover{transform:none}
 .tile-layout #fullscreen-button,.tile-layout .nav-controls [data-keycode="4"],.tile-layout .nav-controls [data-keycode="3"],.tile-layout .nav-controls [data-keycode="187"],.tile-layout .nav-controls [data-keycode="26"]{display:none!important}
 .tile-layout .device-card .view-card-action,.tile-layout .device-card .connect-card-action{width:var(--tile-play-size,90px)!important;height:var(--tile-play-size,90px)!important;transform:translateY(var(--tile-play-offset,-32px))!important}
-.tile-layout .device-card .view-card-action:not(:disabled):hover,.tile-layout .device-card .connect-card-action:not(:disabled):hover{transform:translateY(var(--tile-play-offset,-32px)) scale(1.06)!important}
+.tile-layout .device-card .view-card-action:not(:disabled):hover,.tile-layout .device-card .connect-card-action:not(:disabled):hover{}
 .tile-layout .device-card .view-card-action .button-icon,.tile-layout .device-card .connect-card-action .button-icon{width:31%!important;height:31%!important}
 .tile-layout .device-tile-grid .device-card{
   box-shadow:0 28px 72px rgba(0,0,0,.62),0 0 30px rgba(83,141,230,.1),inset 0 1px 0 rgba(255,255,255,.2),inset 1px 0 0 rgba(255,255,255,.06)!important;
@@ -809,6 +818,59 @@ dialog.device-settings-dialog::-webkit-scrollbar{display:none;width:0;height:0}
 .tile-layout .device-tile-grid .device-card.center-card{
   box-shadow:0 36px 94px rgba(0,0,0,.7),0 0 48px rgba(93,151,239,.2),inset 0 1px 0 rgba(255,255,255,.29),inset 1px 0 0 rgba(255,255,255,.09)!important;
 }
+.onestep-layout{
+  padding:0;
+  display:flex;flex-direction:column;flex-wrap:nowrap;gap:1px;overflow:hidden;touch-action:pan-x pan-y;overscroll-behavior:none;scrollbar-width:none;
+}
+.onestep-status-area{width:100%;flex:none;overflow:hidden;margin-bottom:-1px;border:0;border-radius:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.onestep-status-area .onestep-status-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:calc(9px + env(safe-area-inset-top,0px)) 12px 9px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.onestep-metric{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#f3f4f6;text-align:center}
+.onestep-status-area .onestep-metric-label{width:100%;display:block;margin:0;text-align:center;font-size:clamp(11px,2vw,17px);line-height:1.25;white-space:nowrap}
+.onestep-metric-ring{--progress:0;position:relative;width:clamp(46px,9vw,72px);aspect-ratio:1;display:block;color:#fff;font-size:clamp(10px,1.7vw,15px);font-weight:650;font-variant-numeric:tabular-nums}
+.onestep-metric-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.onestep-metric-ring>[data-status-source]{position:absolute;left:50%;top:50%;display:block;width:100%;transform:translate(-50%,-50%);color:#fff;line-height:1;text-align:center;white-space:nowrap}
+.onestep-ring-track,.onestep-ring-value{fill:none;stroke-width:9}
+.onestep-ring-track{stroke:rgba(47,184,83,.2)}
+.onestep-ring-value{stroke:#29d454;stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:calc(264 - 2.64 * var(--progress));filter:drop-shadow(0 0 3px rgba(41,212,84,.2))}
+.onestep-metric small{min-height:1em;max-width:100%;overflow:hidden;color:rgba(255,255,255,.84);font-size:clamp(9px,1.45vw,12px);line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+.onestep-navigation{width:100%;height:42px;min-height:42px;align-self:stretch;flex:none;margin:0;padding:0 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;border:0;border-top:1px solid rgba(205,214,228,.3);border-bottom:1px solid rgba(205,214,228,.3);border-radius:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.onestep-nav-controls{width:122px;display:flex;align-items:center;gap:8px}
+.onestep-nav-right{justify-content:flex-end}
+.onestep-nav-controls button{width:26px;height:26px;flex:none;padding:3px;border:0;border-radius:0;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;display:grid;place-items:center;opacity:.85}
+.onestep-nav-controls button:hover{transform:none;opacity:1;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+.onestep-nav-controls img{display:block;width:20px;height:20px;object-fit:contain}
+.onestep-nav-title{width:172px;overflow:hidden;color:rgba(255,255,255,.525);font:700 20px Manrope,sans-serif;text-align:center;text-overflow:ellipsis;white-space:nowrap;text-shadow:none}
+.onestep-navigation .onestep-nav-controls:last-child{margin-left:auto}
+.onestep-nav-title{position:absolute;left:50%;transform:translateX(-50%)}
+.onestep-screen-deck{width:100%;min-width:0;min-height:0;align-self:stretch;flex:none;display:flex;align-items:flex-start;justify-content:flex-start;gap:2px;overflow:visible}
+.onestep-main-screen{width:var(--onestep-main-ratio,80%);height:auto;min-width:0;min-height:0;flex:none;display:flex;align-items:stretch;justify-content:stretch;overflow:hidden}
+.onestep-side-screens{width:calc(100% - var(--onestep-main-ratio,80%) - 2px);height:auto;min-height:0;max-height:none;flex:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.onestep-side-screen{width:100%;min-width:0;max-width:none;height:auto;min-height:0;flex:none;display:flex;align-items:stretch;justify-content:stretch;overflow:hidden;border-radius:4px;background:rgba(13,22,35,.54);box-shadow:0 8px 24px rgba(0,0,0,.32)}
+.onestep-device-card{position:relative!important;transform-style:flat;flex:none;width:100%!important;height:100%!important;max-width:none;max-height:none;border-radius:4px!important}
+.onestep-main-screen .onestep-device-card{box-shadow:0 24px 68px rgba(0,0,0,.58),0 0 38px rgba(83,141,230,.16)!important}
+.onestep-side-screen .onestep-device-card{border-radius:3px!important;box-shadow:0 8px 24px rgba(0,0,0,.4)!important}
+.onestep-layout .onestep-device-card .card-topline{height:34px;padding:7px 9px}
+.onestep-layout .onestep-device-card .card-name{font-size:10px}
+.onestep-layout .onestep-device-card .card-address,.onestep-layout .onestep-device-card .card-state{display:none}
+.onestep-layout .onestep-device-card:not(.streaming-card) .card-preview{margin:0 8px 7px;border-radius:3px}
+.onestep-layout .onestep-device-card .view-card-action,.onestep-layout .onestep-device-card .pair-card-action{width:42px;height:42px}
+.onestep-layout .onestep-device-card .view-card-action{transform:translateY(-14px)}
+.onestep-layout .onestep-device-card .view-card-action:hover{}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action,.onestep-layout .onestep-side-screen .onestep-device-card .pair-card-action{width:28px;height:28px}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action{transform:none}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action:hover{}
+.onestep-layout .onestep-device-card .view-card-action .button-icon,.onestep-layout .onestep-device-card .pair-card-action .button-icon{width:31%!important;height:31%!important;flex:none;object-fit:contain}
+.onestep-layout .onestep-side-screen .onestep-device-card .card-footer{display:none}
+.onestep-layout .onestep-side-screen .onestep-device-card .card-topline{height:26px;padding:4px 6px}
+.onestep-layout .onestep-side-screen .onestep-device-card .card-name{font-size:8px}
+.onestep-layout .onestep-side-screen .onestep-device-card:not(.streaming-card) .card-preview{margin:0 5px 5px;border-radius:2px}
+.onestep-layout .onestep-side-screen .onestep-device-card.streaming-card .card-preview{border-radius:3px}
+.onestep-layout .onestep-device-card .session-video{object-fit:contain}
+.onestep-layout .onestep-side-screen .session-viewer{touch-action:pan-y}
+.onestep-layout-active .gallery-edge{display:none}
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+.tile-layout .device-tile-grid{overflow:hidden;overscroll-behavior:none}
+@media(max-width:640px){.onestep-layout{padding-left:0;padding-right:0;gap:1px}.onestep-status-area .onestep-status-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;padding:calc(8px + env(safe-area-inset-top,0px)) 6px 8px}.onestep-metric-ring{width:clamp(40px,13vw,60px)}.onestep-navigation{height:42px;min-height:42px;padding:0 12px}.onestep-nav-controls{width:88px;gap:6px}.onestep-nav-controls button{width:26px;height:26px}.onestep-nav-title{width:120px;font-size:18px}.onestep-screen-deck{gap:2px}}
 .session-viewer.control-locked{cursor:default}
 .device-shell-webgl .device-card{
   overflow:visible;
@@ -905,8 +967,8 @@ dialog.file-dialog{
   background-color:transparent!important;
   background-image:none!important;
   box-shadow:none!important;
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
+  
+  
   scrollbar-color:rgba(255,255,255,.18) transparent;
   scrollbar-width:thin;
 }
@@ -948,8 +1010,8 @@ dialog.file-dialog{
   background-image:none!important;
   box-shadow:none!important;
   filter:none!important;
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
+  
+  
   transition:none;
   -webkit-tap-highlight-color:transparent;
 }
@@ -1020,5 +1082,850 @@ dialog.file-dialog{
 .file-dialog .download-file .button-icon{width:18px;height:18px}
 
 body{position:relative;isolation:isolate;overflow-x:hidden}
-.starfield-canvas{position:fixed;z-index:0;inset:0;width:100vw;height:100vh;pointer-events:none;opacity:.82}
 .console-shell{position:relative;z-index:1}
+
+/* ===== 简洁纯色主题（macOS 风格布局，无玻璃材质） =====
+   纯色背景、细分隔线、轻阴影；弹窗纯白；主按钮蓝、取消灰、删除红。 */
+:root{
+  --bg:#f5f5f7;--surface:#ffffff;--surface-2:#fbfbfd;--group:#f5f5f7;
+  --text:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--line-soft:#e8e8ed;
+  --blue:#0071e3;--blue-hover:#0077ed;--blue-text:#0066cc;
+  --gray-btn:#e8e8ed;--gray-btn-hover:#dedee3;
+  --red:#d70015;--red-bg:#fff2f2;--green:#248a3d;
+  --shadow:0 4px 24px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.06);
+  --shadow-lg:0 12px 48px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.08);
+  color:var(--text);background:var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+body{background:var(--bg);color:var(--text)}
+.gallery-edge{display:none}
+a{color:var(--blue-text)}
+h1,h2,h3{color:var(--text);letter-spacing:-.01em}
+.eyebrow{color:var(--muted);letter-spacing:.08em}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.session-viewer:focus-visible{
+  outline:2px solid var(--blue);outline-offset:2px;box-shadow:none}
+
+/* 设备卡片与画廊 */
+.gallery-empty{color:var(--muted)}
+.gallery-empty h2{color:var(--text)}
+.empty-orbit{color:var(--muted)}
+.device-card{background:var(--surface);border:1px solid var(--line-soft);border-radius:18px;box-shadow:var(--shadow);color:var(--text)}
+.device-card.center-card{border-color:var(--line);box-shadow:var(--shadow-lg)}
+.device-card.streaming-card{background:#000;border-color:#000;box-shadow:var(--shadow-lg)}
+.card-topline{background:var(--surface);color:var(--text)}
+.card-preview{background:#ececf0}
+.card-preview::before{background:none}
+.card-preview-note,.card-waiting{color:var(--muted)}
+.pair-footer-copy strong,.card-topline strong{color:var(--text)}
+.pair-footer-copy span{color:var(--muted)}
+.view-card-action,.pair-card-action{background:var(--blue);color:#fff;box-shadow:var(--shadow)}
+.view-card-action:hover,.pair-card-action:hover{background:var(--blue-hover)}
+.view-card-action .button-icon,.pair-card-action .button-icon{filter:brightness(0) invert(1)}
+.session-overlay{background:#1d1d1f;color:#f5f5f7}
+.session-overlay.failed{background:#3a1414;color:#ffb3b3}
+.audio-enable-button{background:var(--blue);border:0;color:#fff;box-shadow:var(--shadow)}
+
+/* 底部控制台 */
+.device-dock{background:var(--surface);border:1px solid var(--line-soft);border-radius:18px;box-shadow:var(--shadow);color:var(--text)}
+.device-dock-surface{display:none}
+.dock-heading h2{color:var(--text)}
+.stream-badge{background:var(--group);color:var(--muted);border:1px solid var(--line-soft)}
+.device-status-row{color:var(--muted);border-color:var(--line-soft)}
+.device-status-row b{color:var(--text)}
+.control-toolbar{border-color:var(--line-soft)}
+.quality-controls label{color:var(--muted)}
+.quality-controls select,.quality-controls input{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:6px}
+.tile-device-controls{background:var(--surface);border:1px solid var(--line-soft);box-shadow:var(--shadow)}
+.fullscreen-device-controls{background:#1d1d1f;box-shadow:var(--shadow-lg)}
+#fullscreen-controls-toggle{background:#1d1d1f!important;box-shadow:var(--shadow)!important}
+.fullscreen-device-controls button{background:transparent;color:#fff}
+.fullscreen-device-controls .button-icon,#fullscreen-controls-toggle .button-icon{filter:brightness(0) invert(1)}
+
+/* 按钮：确定蓝 / 取消灰 / 删除红 */
+.scan-button{background:var(--blue);border:1px solid var(--blue);color:#fff;border-radius:8px;box-shadow:none}
+.scan-button:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+.scan-button .button-icon{filter:brightness(0) invert(1)}
+.add-device-button,.command-button,.dialog-cancel,.control-button,.command-select{
+  background:var(--gray-btn);border:1px solid transparent;color:var(--text);border-radius:8px;box-shadow:none}
+.add-device-button:hover,.command-button:hover,.dialog-cancel:hover,.control-button:hover{background:var(--gray-btn-hover)}
+.add-device-button .button-icon,.command-button .button-icon,.control-button .button-icon,
+.dialog-close .button-icon,.mobile-more-grid .button-icon,.download-file .button-icon{filter:brightness(0);opacity:.75}
+.danger-button{background:var(--red);border:1px solid var(--red);color:#fff;border-radius:8px;box-shadow:none}
+.danger-button:hover{background:#b80012;border-color:#b80012}
+.dialog-close{background:transparent;color:var(--muted)}
+.dialog-close:hover{color:var(--text)}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+/* 弹窗：纯白实色 */
+dialog.pair-dialog,dialog.scan-dialog,dialog.feature-dialog,.pair-dialog,.scan-dialog,.feature-dialog{
+  background:#ffffff;color:var(--text);border:1px solid var(--line-soft);border-radius:16px;box-shadow:var(--shadow-lg)}
+dialog.pair-dialog::backdrop,dialog.scan-dialog::backdrop,dialog.feature-dialog::backdrop,
+.pair-dialog::backdrop,.scan-dialog::backdrop,.feature-dialog::backdrop{background:rgba(0,0,0,.32)}
+.pair-dialog p,.dialog-note,.scan-loader p,.scan-loader small,.scan-empty{color:var(--muted)}
+.pair-code-label,.form-grid label{color:var(--text)}
+.pair-error,.dialog-error{color:var(--red)}
+.permission-path{background:var(--group);color:var(--text);border-radius:8px}
+.toast-region{background:#1d1d1f;color:#f5f5f7;border:0;box-shadow:var(--shadow-lg)}
+.toast-region.ready{background:#14532d;color:#eafff1}
+.toast-region.error{background:#7a1010;color:#ffecec}
+
+/* 输入控件 */
+input,select,textarea{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:8px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:2px solid rgba(0,113,227,.35);outline-offset:0}
+input[type=checkbox],input[type=radio]{accent-color:var(--blue)}
+/* 开关样式（通知等复选框） */
+.device-notify-options label,.notify-options label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text)}
+.device-notify-options input[type=checkbox],.notify-options input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border:0;border-radius:999px;
+  background:#c7c7cc;position:relative;cursor:pointer;transition:background .18s ease}
+.device-notify-options input[type=checkbox]::after,.notify-options input[type=checkbox]::after{
+  content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .18s ease}
+.device-notify-options input[type=checkbox]:checked,.notify-options input[type=checkbox]:checked{background:var(--blue)}
+.device-notify-options input[type=checkbox]:checked::after,.notify-options input[type=checkbox]:checked::after{transform:translateX(18px)}
+
+/* 设置列表：单列，左标题右控件，分组圆角卡片 */
+.device-settings-sections{grid-template-columns:1fr;gap:20px}
+.settings-section{background:var(--group);border:1px solid var(--line-soft);border-radius:12px;padding:6px 16px 14px;box-shadow:none}
+.settings-section h3{margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.settings-fields,.basic-settings-fields,.email-settings-fields,.form-grid{grid-template-columns:1fr;gap:0}
+.settings-fields label,.basic-settings-fields label,.email-settings-fields label,.form-grid label,
+.email-recipient-field,.mobile-more-command{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:10px 0;border-bottom:1px solid var(--line-soft);
+  color:var(--text);font-size:13px;font-family:inherit}
+.settings-fields label:last-child,.basic-settings-fields label:last-child,
+.email-settings-fields label:last-child,.form-grid label:last-child{border-bottom:0}
+.settings-fields input,.settings-fields select,.basic-settings-fields input,.basic-settings-fields select,
+.email-settings-fields input,.email-settings-fields select,.form-grid input,.form-grid select,
+.email-recipient-field input,.mobile-more-command select{
+  flex:none;width:min(240px,56%);height:32px;padding:0 10px;font-size:13px}
+.setting-with-unit{flex:none;display:flex;align-items:center;gap:6px}
+.setting-with-unit input{width:120px}
+.setting-with-unit span{color:var(--muted);font-size:12px}
+.email-recipient-heading strong{color:var(--text)}
+.email-recipient-heading span{color:var(--muted)}
+.device-notify-options,.notify-options{display:grid;gap:0;margin:4px 0}
+.device-notify-options label,.notify-options label{padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+.device-notify-options label:last-child,.notify-options label:last-child{border-bottom:0}
+.settings-actions{justify-content:flex-end;gap:10px}
+.settings-actions .settings-status,.settings-actions .concurrency-status{margin-right:auto;color:var(--muted);font-size:12px}
+.settings-footer{border-top:1px solid var(--line-soft);color:var(--muted)}
+.settings-footer-copy strong{color:var(--text)}
+.settings-github-link{background:var(--gray-btn)}
+.settings-github-link:hover{background:var(--gray-btn-hover)}
+.settings-github-link img{filter:none;opacity:.8}
+.device-danger-section p{color:var(--muted)}
+
+/* 文件 / 扫描列表 */
+.file-list{border:1px solid var(--line-soft);border-radius:12px;background:var(--surface)}
+.file-entry{border-bottom:1px solid var(--line-soft);color:var(--text)}
+.file-entry small{color:var(--muted)}
+.directory-entry{color:var(--text)}
+.download-file,.file-breadcrumb button,.drop-zone button{color:var(--blue-text)}
+.file-breadcrumb{color:var(--muted)}
+.drop-zone{border:1px dashed var(--line);background:var(--group);color:var(--muted);border-radius:12px}
+.drop-zone.drag-over{border-color:var(--blue);background:#eaf3fe}
+.selection-list{color:var(--muted)}
+.scan-device-row{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;color:var(--text)}
+.scan-device-row:not(:disabled):hover{border-color:var(--line);background:var(--group)}
+.scan-device-copy strong{color:var(--text)}
+.scan-device-copy small{color:var(--muted)}
+.scan-device-action{color:var(--blue-text)}
+.scan-progress-track{background:var(--line-soft)}
+.scan-progress-track span{background:var(--blue)}
+.scan-percent{color:var(--muted)}
+.scan-radar{border-color:var(--line);background:var(--group)}
+.mobile-more-grid button{background:var(--gray-btn);color:var(--text);border:0;border-radius:12px}
+.mobile-more-grid button:hover{background:var(--gray-btn-hover)}
+.mobile-status-host{color:var(--muted)}
+
+@media(max-width:640px){
+  .settings-fields input,.settings-fields select,.basic-settings-fields input,.basic-settings-fields select,
+  .email-settings-fields input,.email-settings-fields select,.form-grid input,.form-grid select,
+  .email-recipient-field input{width:min(200px,58%)}
+  dialog.pair-dialog,dialog.scan-dialog,dialog.feature-dialog{border-radius:14px}
+}
+@media(prefers-reduced-transparency:reduce){
+  .device-card,.device-dock,dialog.feature-dialog{background:var(--surface)}
+}
+
+/* 远程访问 / Tailscale 设置：单列，左标题右控件 */
+.tailscale-rows{display:grid;gap:0}
+.ts-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line-soft);color:var(--text);font-size:13px}
+.ts-row:last-child{border-bottom:0}
+.ts-label{display:grid;gap:2px;min-width:0}
+.ts-label small{color:var(--muted);font-size:11px;line-height:1.45}
+.ts-value{flex:none;max-width:56%;color:var(--muted);font-size:12px;text-align:right;word-break:break-all}
+.ts-row input[type=text]{flex:none;width:min(240px,56%);height:32px;padding:0 10px;font-size:13px}
+.ts-switch input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border:0;border-radius:999px;background:#c7c7cc;position:relative;cursor:pointer;transition:background .18s ease}
+.ts-switch input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .18s ease}
+.ts-switch input[type=checkbox]:checked{background:var(--blue)}
+.ts-switch input[type=checkbox]:checked::after{transform:translateX(18px)}
+.ts-copy{flex:none;display:flex;align-items:center;gap:8px;max-width:62%}
+.ts-copy code{color:var(--muted);font-size:12px;word-break:break-all;text-align:right}
+.ts-copy button{flex:none;height:28px;padding:0 12px;font-size:12px}
+.ts-hint{color:var(--muted);font-size:12px;line-height:1.6;margin:8px 0 0}
+.ts-hint:empty{display:none}
+.ts-acl{margin-top:10px}
+.ts-acl summary{cursor:pointer;color:var(--blue-text);font-size:13px}
+.ts-acl pre{background:var(--surface);border:1px solid var(--line-soft);border-radius:10px;padding:12px;font-size:12px;line-height:1.55;overflow:auto;color:var(--text)}
+@media(max-width:640px){
+  .ts-row input[type=text]{width:min(200px,58%)}
+  .ts-value{max-width:58%}
+}
+
+/* iOS 分组列表风格（参考图）：浅灰底、白圆角组、左标题右控件 */
+:root{--group:#fff;--page:#f2f2f7;--line-soft:#e5e5ea;--text:#1c1c1e;--muted:#8e8e93;--blue:#007aff;--blue-text:#007aff;--gray-btn:#e9e9ee;--gray-btn-hover:#dedee5;--red:#ff3b30}
+body{background:var(--page)!important;color:var(--text)}
+dialog.feature-dialog,dialog.pair-dialog,dialog.scan-dialog{background:var(--page)!important;border:0!important;border-radius:20px!important;box-shadow:0 24px 70px rgba(0,0,0,.22)!important;color:var(--text)}
+.settings-section,.email-settings-section{background:var(--group);border-radius:16px;padding:4px 16px;margin:0 0 18px}
+.settings-section h3{color:var(--muted);font-size:13px;font-weight:400;margin:14px 0 4px}
+.settings-fields label,.basic-settings-fields label,.form-grid label,.email-settings-fields label,.email-recipient-field,.ts-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line-soft);color:var(--text);font-size:15px}
+.settings-fields label:last-child,.form-grid label:last-child{border-bottom:0}
+.settings-fields input,.settings-fields select,.basic-settings-fields input,.basic-settings-fields select,.form-grid input,.form-grid select,.email-settings-fields input,.email-settings-fields select,.email-recipient-field input,.device-config-section input{background:#fff!important;color:var(--text)!important;border:0!important;box-shadow:none!important;text-align:right;font-size:15px;height:32px}
+.settings-fields select,.basic-settings-fields select,.form-grid select,.email-settings-fields select{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23e9e9ee'/%3E%3Cpath d='M6 7.5 9 4.8l3 2.7M6 10.5l3 2.7 3-2.7' stroke='%238e8e93' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right center!important}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border:0;border-radius:999px;background:#e9e9ea;position:relative;cursor:pointer;transition:background .18s}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22);transition:transform .18s}
+input[type=checkbox]:checked{background:#34c759}
+input[type=checkbox]:checked::after{transform:translateX(20px)}
+.device-notify-options label,.notify-options label{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line-soft);color:var(--text);font-size:15px}
+button.scan-button,button.command-button,.settings-actions button,.dialog-actions button[type=submit]{background:var(--blue)!important;color:#fff!important;border:0!important;border-radius:10px}
+button.dialog-cancel,.settings-actions button.dialog-cancel{background:var(--gray-btn)!important;color:var(--text)!important}
+button.danger-button{background:var(--red)!important;color:#fff!important;border:0!important;border-radius:10px}
+.add-device-button{background:var(--gray-btn)!important;color:var(--text)!important;border:0!important;border-radius:10px}
+.dialog-close{background:#e9e9ee!important;color:#636366!important;border-radius:50%;width:30px;height:30px}
+.settings-section{background:#fff!important}
+label:has(>input[type=checkbox]){color:var(--text)!important}
+input[type=number]{appearance:textfield;-moz-appearance:textfield;padding-right:26px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23e9e9ee'/%3E%3Cpath d='M6 7.5 9 4.8l3 2.7M6 10.5l3 2.7 3-2.7' stroke='%238e8e93' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right center!important}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* 社交对接 / 通知渠道：与 Tailscale 相同的分组列表行 */
+.social-settings-section{grid-column:1/-1}
+.social-channel{border-bottom:1px solid var(--line-soft)}
+.social-channel:last-child{border-bottom:0}
+.social-head{border-bottom:0!important}
+.social-expand{flex:none;background:var(--gray-btn);color:var(--blue-text);border:0;border-radius:999px;padding:5px 14px;font-size:13px;cursor:pointer}
+.social-body{padding:0 0 12px}
+.social-body .ts-row input[type=text],.social-body .ts-row input[type=password]{flex:none;width:min(300px,60%);height:32px;padding:0 10px;font-size:13px;text-align:right;background:#fff;border:0;color:var(--text)}
+.social-body .ts-row select{flex:none;width:min(180px,50%);height:32px;font-size:13px}
+.social-events-row{align-items:flex-start!important}
+.social-events{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:68%}
+.social-event{border:0;border-radius:999px;padding:5px 12px;font-size:12px;background:var(--gray-btn);color:var(--muted);cursor:pointer}
+.social-event[aria-pressed="true"]{background:var(--blue);color:#fff}
+@media(max-width:640px){
+  .social-body .ts-row input[type=text],.social-body .ts-row input[type=password]{width:min(210px,58%)}
+  .social-events{max-width:62%}
+}
+.social-expand{background:var(--gray-btn)!important;color:var(--blue-text)!important;box-shadow:none!important}
+.social-event{background:var(--gray-btn)!important;color:var(--muted)!important;box-shadow:none!important}
+.social-event[aria-pressed="true"]{background:var(--blue)!important;color:#fff!important}
+.onboarding-section{grid-column:1/-1}
+.connect-pre{background:#f5f5f7;border:1px solid var(--line-soft);border-radius:10px;padding:12px;font-size:12px;line-height:1.55;overflow:auto;max-height:300px;white-space:pre-wrap;word-break:break-all;color:var(--text)}
+.qr-pair-box{display:flex;gap:18px;align-items:flex-start;padding:14px 0}
+.qr-pair-box img{border-radius:12px;border:1px solid var(--line-soft);background:#fff}
+.doctor-row .ts-label small{line-height:1.55}
+.onboarding-section .command-button{background:var(--blue)!important;color:#fff!important;border:0!important;border-radius:10px}
+.qr-pair-box[hidden]{display:none}
+
+/* 弹窗统一参考图样式：浅灰底 + 白色圆角分组卡 + 内嵌分隔线 */
+dialog.feature-dialog,dialog.pair-dialog,dialog.scan-dialog{background:#f2f2f7!important;color:#1c1c1e!important;border:0!important;border-radius:20px!important;box-shadow:0 24px 70px rgba(0,0,0,.22)!important}
+dialog .settings-section,dialog .email-settings-section,dialog .onboarding-section,dialog .social-settings-section,dialog .file-list,dialog .drop-zone,dialog .permission-path{background:#fff!important;border:0!important;border-radius:16px!important;box-shadow:none!important;padding:4px 16px!important;margin:0 0 18px!important}
+dialog .settings-section h3,dialog .onboarding-section h3{color:#8e8e93!important;font-size:13px!important;font-weight:400!important;margin:14px 0 4px!important}
+dialog :is(input:not([type=checkbox]),select,textarea){background:transparent!important;color:#1c1c1e!important;border:0!important;box-shadow:none!important}
+dialog .form-grid{grid-template-columns:1fr!important}
+dialog .form-grid label,dialog .settings-fields label,dialog .ts-row{display:flex!important;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #e5e5ea!important;color:#1c1c1e!important;font-size:15px}
+dialog .form-grid label:last-child,dialog .settings-fields label:last-child{border-bottom:0!important}
+dialog .file-entry{background:#fff!important;border-bottom:1px solid #e5e5ea!important;color:#1c1c1e!important;border-radius:0!important}
+dialog .file-entry:last-child{border-bottom:0!important}
+dialog .dialog-close{background:#e9e9ee!important;color:#636366!important;border-radius:50%!important;width:30px;height:30px}
+dialog .connect-pre{background:#f5f5f7!important;border:1px solid #e5e5ea!important;color:#1c1c1e!important}
+
+/* 弹窗参考图 v2：白底 + 浅灰圆角分组卡 */
+dialog.feature-dialog,dialog.pair-dialog,dialog.scan-dialog{background:#fff!important}
+dialog .settings-section,dialog .email-settings-section,dialog .onboarding-section,dialog .social-settings-section,dialog .file-list,dialog .drop-zone,dialog .permission-path{background:#f7f7f8!important;border-radius:14px!important}
+dialog .file-entry{background:transparent!important}
+dialog input[type=checkbox]{background:#e9e9ea}
+dialog input[type=checkbox]:checked{background:#34c759}
+input[type=checkbox]:checked{background:#34c759!important}
+body.wallpaper-active::before,body.wallpaper-active::after{content:"";position:fixed;inset:-18px;pointer-events:none}
+body.wallpaper-active::before{z-index:-2;background-color:#080b12;background-image:var(--wallpaper-landscape,none);background-position:center;background-size:cover;background-repeat:no-repeat}
+body.wallpaper-active::after{z-index:-1;background:rgba(5,9,16,.46);backdrop-filter:blur(15px) saturate(135%);-webkit-backdrop-filter:blur(15px) saturate(135%)}
+@media(orientation:portrait){body.wallpaper-active::before{background-image:var(--wallpaper-portrait,none)}}
+
+@media(max-width:768px), (max-width:960px) and (max-height:600px) and (orientation:landscape){
+  #device-dock.mobile-dock{left:8px;right:8px;bottom:0;max-height:56dvh;overflow:hidden;transform:translateY(0);transition:transform .28s ease,opacity .18s ease;will-change:transform}
+  #device-dock.mobile-dock-collapsed{transform:translateY(calc(100% + 90px));opacity:0;pointer-events:none}
+  #device-dock.mobile-dock-expanded{transform:translateY(0);opacity:1;pointer-events:auto}
+  #device-dock-toggle{position:fixed;z-index:30;left:50%;bottom:0;width:58px;height:28px;padding:0;display:grid;place-items:center;border-radius:16px 16px 0 0!important;background:rgba(9,16,27,.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);transition:transform .22s ease,opacity .18s ease,visibility .18s}
+  #device-dock.mobile-dock-collapsed:not(.hidden) + #device-dock-toggle{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+  #device-dock-toggle img{width:17px;height:17px;transform:rotate(-90deg)}
+  #device-dock-toggle:hover{}
+}
+
+.wallpaper-settings-section{grid-column:1/-1}
+.wallpaper-settings-note{margin:-4px 0 14px;color:#94a4ba;font-size:10px;line-height:1.55}
+.wallpaper-settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wallpaper-setting-card{min-width:0;padding:11px;display:grid;gap:9px;border-radius:11px;background:rgba(3,8,15,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.wallpaper-setting-card>strong{color:#dce8f8;font-size:11px}
+.wallpaper-preview{position:relative;min-width:0;overflow:hidden;display:grid;place-items:center;border:1px solid rgba(169,194,227,.17);border-radius:8px;background:linear-gradient(145deg,#17243a,#0b111c);color:#8191a8;font-size:9px;text-align:center}
+.wallpaper-preview-landscape{aspect-ratio:16/7}
+.wallpaper-preview-portrait{aspect-ratio:4/5}
+.wallpaper-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wallpaper-preview span{padding:8px}
+.wallpaper-setting-actions{display:flex;flex-wrap:wrap;gap:7px}
+.wallpaper-setting-actions button{height:30px;padding:0 10px;font-size:9px}
+.wallpaper-setting-actions button:disabled{opacity:.45;cursor:default}
+.wallpaper-settings-status{min-height:14px;margin-top:8px;color:#91a3bc;font-size:9px}
+.wallpaper-settings-status.error{color:#e89595}
+@media(max-width:640px){.wallpaper-settings-grid{gap:8px}.wallpaper-setting-card{padding:8px;gap:7px}.wallpaper-setting-actions{gap:5px}.wallpaper-setting-actions button{height:34px;padding:0 8px;font-size:10px}}
+
+/* 壁纸设置卡片适配参考图分组样式 */
+.wallpaper-settings-note{color:#8e8e93!important;font-size:13px}
+.wallpaper-setting-card{background:#fff!important;box-shadow:none!important;border-radius:14px}
+.wallpaper-setting-card>strong{color:#1c1c1e!important;font-size:15px}
+.wallpaper-preview{border:0!important;background:#e9e9ee!important;color:#8e8e93!important}
+.wallpaper-settings-status{color:#8e8e93!important}
+.screen-size-setting output{color:#8e8e93!important}
+
+/* 弹窗输入框：白色圆角输入框显形，上下调整按钮在框内右侧 */
+dialog :is(input:not([type=checkbox]),select,textarea){
+  background:#fff!important;border:0!important;border-radius:10px!important;
+  min-height:36px;padding:6px 12px!important;box-shadow:none!important;color:#1c1c1e!important;text-align:right}
+dialog input[type=number]{padding-right:34px!important;background-position:right 6px center!important}
+dialog select{padding-right:34px!important;background-position:right 6px center!important}
+dialog textarea{text-align:left}
+dialog input[type=number],dialog select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23e9e9ee'/%3E%3Cpath d='M6 7.5 9 4.8l3 2.7M6 10.5l3 2.7 3-2.7' stroke='%238e8e93' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right 6px center!important}
+
+/* 分组标题移到卡片外部左上角 */
+dialog .settings-section,dialog .email-settings-section,dialog .onboarding-section,dialog .social-settings-section{position:relative;margin-top:36px!important}
+dialog .settings-section>h3,dialog .email-settings-section>h3,dialog .onboarding-section>h3,dialog .social-settings-section>h3{
+  position:absolute;top:-28px;left:4px;margin:0!important;color:#8e8e93!important;font-size:13px!important;font-weight:400!important}
+
+/* 每行标题在左侧，开关/值在右侧（严禁标题在右） */
+dialog .device-notify-options label,dialog label.check{flex-direction:row-reverse!important;justify-content:space-between!important;text-align:left!important}
+dialog label:has(>input[type=checkbox]:first-child){flex-direction:row-reverse!important;justify-content:space-between!important;text-align:left!important}
+
+/* 自定义单选弹出菜单（macOS 风格）：触发器同白色圆角输入框，菜单白底大圆角，
+   选中项蓝色圆角条+左侧对勾+白字 */
+dialog select.sm-native{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;pointer-events:none!important}
+.sm-trigger{flex:none;width:min(240px,56%);min-height:36px;padding:6px 34px 6px 12px;border:0;border-radius:10px;background-color:#fff;color:#1c1c1e;font:inherit;font-size:15px;text-align:right;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23e9e9ee'/%3E%3Cpath d='M6 7.5 9 4.8l3 2.7M6 10.5l3 2.7 3-2.7' stroke='%238e8e93' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 6px center}
+.sm-trigger:focus-visible{outline:2px solid rgba(10,132,255,.55);outline-offset:1px}
+.sm-trigger:disabled{color:#aeaeb2;cursor:default}
+.sm-value{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts-row .sm-trigger{width:min(180px,50%);font-size:13px}
+.agent-form .sm-trigger{width:min(360px,60%);font-size:13px}
+.mobile-more-command .sm-trigger{width:100%;min-height:48px;text-align:left;padding-left:13px}
+.sm-menu{position:fixed;z-index:9999;box-sizing:border-box;padding:6px;background:#fff;border-radius:14px;
+  box-shadow:0 12px 36px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.12);max-height:332px;overflow-y:auto;outline:none}
+.sm-option{display:flex;align-items:center;gap:6px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:9px;background:transparent;color:#1c1c1e;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.sm-option:hover:not(:disabled),.sm-option.sm-active:not(:disabled){background:#f0f0f4}
+.sm-option.sm-selected{background:#0a84ff;color:#fff}
+.sm-option.sm-selected:hover,.sm-option.sm-selected.sm-active{background:#0a84ff}
+.sm-option:disabled{color:#aeaeb2;cursor:default}
+.sm-check{flex:none;width:18px;text-align:center;font-weight:600}
+.sm-option-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 修复菜单/触发器被全局 dialog 按钮样式覆盖 */
+dialog .sm-trigger{background-color:#fff!important;color:#1c1c1e!important;box-shadow:none!important}
+dialog .sm-trigger:disabled{color:#aeaeb2!important}
+.sm-menu .sm-option{background:transparent!important;color:#1c1c1e!important;box-shadow:none!important}
+.sm-menu .sm-option:hover:not(:disabled),.sm-menu .sm-option.sm-active:not(:disabled){background:#f0f0f4!important}
+.sm-menu .sm-option.sm-selected,.sm-menu .sm-option.sm-selected:hover,.sm-menu .sm-option.sm-selected.sm-active{background:#0a84ff!important;color:#fff!important}
+.sm-menu .sm-option:disabled{color:#aeaeb2!important}
+
+/* macOS 滑杆：蓝色已填充轨道、灰色未填充、白色圆形滑块 */
+.slider-wrap{display:block;min-width:0}
+dialog input[type=range].mac-slider{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;padding:0;background:transparent!important;cursor:pointer;box-shadow:none!important}
+dialog input[type=range].mac-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#0a84ff var(--fill,50%),#d9d9de var(--fill,50%))}
+dialog input[type=range].mac-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;
+  background:#fff;border:.5px solid rgba(0,0,0,.08);box-shadow:0 1px 4px rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.18)}
+dialog input[type=range].mac-slider::-moz-range-track{height:4px;border-radius:2px;background:#d9d9de}
+dialog input[type=range].mac-slider::-moz-range-progress{height:4px;border-radius:2px;background:#0a84ff}
+dialog input[type=range].mac-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;
+  border:.5px solid rgba(0,0,0,.08);box-shadow:0 1px 4px rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.18)}
+dialog input[type=range].mac-slider:focus-visible{outline:2px solid rgba(10,132,255,.55);outline-offset:2px;border-radius:6px}
+.screen-size-setting{height:auto!important}
+.screen-size-setting output{font-size:14px}
+dialog .sm-trigger{color:#1c1c1e!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23e9e9ee'/%3E%3Cpath d='M6 7.5 9 4.8l3 2.7M6 10.5l3 2.7 3-2.7' stroke='%238e8e93' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 6px center!important}
+dialog .sm-trigger .sm-value{color:#1c1c1e!important}
+dialog .sm-trigger:disabled .sm-value{color:#aeaeb2!important}
+dialog input[type=range].mac-slider:focus-visible{outline:none}
+dialog input[type=range].mac-slider:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(10,132,255,.35),0 1px 4px rgba(0,0,0,.28)}
+dialog input[type=range].mac-slider:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(10,132,255,.35),0 1px 4px rgba(0,0,0,.28)}
+dialog button.sm-trigger,dialog button.sm-trigger:not(:disabled):hover{background-color:#fff!important;color:#1c1c1e!important;border-radius:10px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Ccircle cx='9' cy='9' r='9' fill='%23e9e9ee'/%3E%3Cpath d='M6 7.5 9 4.8l3 2.7M6 10.5l3 2.7 3-2.7' stroke='%238e8e93' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;background-position:right 6px center!important}
+.sm-menu button.sm-option:not(:disabled):hover{background:#f0f0f4!important;color:#1c1c1e!important}
+.sm-menu button.sm-option.sm-selected:not(:disabled):hover{background:#0a84ff!important;color:#fff!important}
+
+/* 滚动布局黑块修复：浅色主题下卡片底板/阴影改浅色（旧深色机身壳与重阴影残留） */
+.device-card::before{background:linear-gradient(180deg,#e8e8ed 0%,#dcdce1 50%,#e8e8ed 100%)!important}
+.device-card.center-card::before{background:linear-gradient(180deg,#ededf1 0%,#e2e2e7 50%,#ededf1 100%)!important}
+html:not(.tile-layout):not(.onestep-layout-active) .device-card:not(.center-card):not(.streaming-card){box-shadow:0 16px 40px rgba(0,0,0,.13),0 2px 8px rgba(0,0,0,.06)!important}
+html:not(.tile-layout):not(.onestep-layout-active) .device-card.center-card:not(.streaming-card){box-shadow:0 20px 50px rgba(0,0,0,.16),0 2px 10px rgba(0,0,0,.07)!important}
+html:not(.tile-layout):not(.onestep-layout-active) .device-card.streaming-card{box-shadow:0 20px 50px rgba(0,0,0,.22),0 2px 10px rgba(0,0,0,.10)!important}
+
+/* 卡片内不显示保存状态提示（已保存/保存中），仅失败时由 JS 显示 */
+dialog .settings-status,dialog .concurrency-status,dialog .wallpaper-settings-status{display:none!important}
+dialog .settings-status.save-failed,dialog .concurrency-status.save-failed,dialog .wallpaper-settings-status.save-failed{display:block!important;color:#ff3b30!important}
+
+/* 壁纸预览统一 3:4 显示 */
+.wallpaper-preview-landscape,.wallpaper-preview-portrait{aspect-ratio:3/4!important}
+.wallpaper-settings-note{display:none!important}
+
+/* 弹窗右上角关闭按钮无阴影 */
+.dialog-close,.dialog-close:hover,.dialog-close:focus,.dialog-close:active{box-shadow:none!important}
+
+/* ===== 全弹窗审计修复：白底深字统一 + 行标题统一规格 =====
+   行标题统一 15px / 400 / #1c1c1e；分组标题（卡外左上）保持 13px 灰色。 */
+dialog{color:#1c1c1e}
+dialog h2{color:#1c1c1e}
+dialog p,dialog .dialog-note,dialog .pair-dialog p,.pair-dialog p{color:#636366;font-size:14px;line-height:1.6}
+dialog .dialog-error,dialog .pair-error{color:#ff3b30!important;font-size:13px}
+dialog .install-status.success{color:#248a3d!important}
+dialog .install-status.guidance{color:#1c1c1e!important;background:#eaf3fe!important;box-shadow:none!important}
+dialog a{color:#007aff}
+dialog button{color:#1c1c1e;box-shadow:none}
+dialog button:not(:disabled):hover{color:#1c1c1e;transform:none}
+dialog button.scan-button,dialog .dialog-actions button[type=submit]{background:#007aff!important;color:#fff!important}
+dialog button.scan-button:not(:disabled):hover{background:#0071e3!important;color:#fff!important}
+dialog button.danger-button{background:#ff3b30!important;color:#fff!important}
+dialog button.dialog-cancel{background:#e9e9ee!important;color:#1c1c1e!important}
+dialog button.dialog-cancel:not(:disabled):hover{background:#dedee5!important}
+dialog .dialog-close{background:#e9e9ee!important;color:#636366!important;box-shadow:none!important}
+dialog .dialog-close:not(:disabled):hover{background:#dedee5!important;color:#1c1c1e!important}
+dialog .dialog-close .button-icon{filter:brightness(0);opacity:.6}
+
+/* 行标题统一 */
+dialog label,dialog .ts-row,dialog .ts-label,.agent-form label,.example-param,
+dialog .wallpaper-setting-card>strong,.scan-results-heading strong,
+.scan-device-copy strong,.file-dialog .file-entry-copy strong,
+dialog .device-notify-options label,dialog .notify-options label{
+  font-size:15px!important;font-weight:400!important;color:#1c1c1e!important;font-family:inherit!important}
+dialog .ts-label small{font-size:12px;color:#8e8e93}
+dialog :is(input:not([type=checkbox]),select,textarea){font-size:15px}
+dialog input::placeholder,dialog textarea::placeholder{color:#aeaeb2}
+
+/* 添加设备 / 配对：表单入浅灰分组卡，白色输入框显形 */
+dialog .form-grid{background:#f7f7f8;border-radius:14px;padding:4px 16px;margin-bottom:14px}
+.pair-dialog{overflow-x:hidden}
+.pair-dialog form{padding:26px}
+.pair-code-label{display:grid;gap:10px;background:#f7f7f8;border-radius:14px;padding:14px 16px;margin-bottom:6px}
+.pair-code-label input{width:100%;height:52px;text-align:center!important;font-size:22px;letter-spacing:8px;background:#fff!important;color:#1c1c1e!important}
+.pair-error{min-height:20px;padding-top:6px}
+
+/* 文件传输 / 安装 APK：拖放区与选择按钮 */
+dialog .drop-zone{border:1.5px dashed #d1d1d6!important;background:#f7f7f8!important;color:#636366!important;
+  font-size:15px;border-radius:14px;min-height:110px}
+dialog .drop-zone.drag-over{border-color:#007aff!important;background:#eaf3fe!important}
+dialog .drop-zone button{background:transparent!important;color:#007aff!important;box-shadow:none!important;
+  font-size:15px;text-decoration:none;padding:2px 4px}
+dialog .drop-zone button:not(:disabled):hover{color:#0071e3!important;background:transparent!important}
+dialog .selection-list{color:#636366;font-size:14px;line-height:1.7;padding:10px 2px 0}
+
+/* 文件管理：面包屑 + 列表 */
+.file-dialog .file-breadcrumb{color:#8e8e93;font-size:13px}
+.file-dialog .file-breadcrumb button{background:transparent!important;color:#007aff!important;box-shadow:none!important;
+  font-size:13px;min-height:28px;padding:0 7px;border-radius:6px}
+.file-dialog .file-breadcrumb button:not(:disabled):hover{background:#f0f0f4!important;color:#007aff!important}
+.file-dialog .file-list{background:#f7f7f8!important;border:0!important;border-radius:14px!important;padding:4px 16px!important}
+.file-dialog .file-entry{color:#1c1c1e!important;border-bottom:1px solid #e5e5ea!important;min-height:62px;padding:10px 2px}
+.file-dialog .file-entry:last-child{border-bottom:0!important}
+.file-dialog .file-entry:not(:disabled):hover{background:rgba(0,0,0,.035)!important}
+.file-dialog .file-name,.file-dialog .file-entry-copy strong{color:#1c1c1e!important;font-size:15px!important;font-weight:400!important}
+.file-dialog .file-entry small{color:#8e8e93!important;font-size:13px!important}
+.file-dialog .file-meta-separator{color:#c7c7cc!important}
+.file-dialog .file-entry-action{color:#c7c7cc!important}
+.file-dialog img.file-entry-action{filter:brightness(0);opacity:.3}
+.file-dialog .download-file{background:#e9e9ee!important;color:#636366!important;box-shadow:none!important}
+.file-dialog .download-file:hover{background:#dedee5!important;color:#1c1c1e!important}
+.file-dialog .download-file .button-icon{filter:brightness(0);opacity:.6}
+
+/* 移动端更多操作 */
+.mobile-more-grid button{background:#e9e9ee!important;color:#1c1c1e!important;box-shadow:none!important;
+  border-radius:12px!important;font-size:15px;min-height:50px}
+.mobile-more-grid button:not(:disabled):hover{background:#dedee5!important;color:#1c1c1e!important}
+.mobile-more-grid .button-icon{filter:brightness(0);opacity:.75}
+dialog .mobile-more-command{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:#f7f7f8;border-radius:14px;padding:10px 16px;margin-top:14px;white-space:nowrap}
+.mobile-more-command .sm-trigger{background-color:#fff!important;width:min(260px,62%)}
+
+/* 扫描局域网 */
+.scan-loader p{color:#636366;font-size:14px}
+.scan-loader small{color:#8e8e93;font-size:13px}
+.scan-percent{color:#8e8e93;font-size:13px}
+.scan-progress-track{background:#e5e5ea!important;box-shadow:none!important}
+.scan-progress-track span{background:#007aff!important}
+.scan-radar{border-color:#d1d1d6!important;background:#f7f7f8!important;box-shadow:none!important}
+.scan-results-heading{color:#1c1c1e}
+.scan-device-row{background:#f7f7f8!important;border:0!important;border-radius:12px!important;color:#1c1c1e!important;box-shadow:none!important}
+.scan-device-row:not(:disabled):hover{background:#efeff3!important;color:#1c1c1e!important}
+.scan-device-copy small{color:#8e8e93!important;font-size:13px!important}
+.scan-device-action{color:#007aff!important;font-size:14px}
+.scan-device-row:disabled .scan-device-action{color:#aeaeb2!important}
+.scan-empty{color:#636366;font-size:14px}
+
+/* 删除确认 / 权限 / WebRTC */
+.device-delete-confirm-content p{color:#636366;font-size:15px;line-height:1.65}
+.device-delete-confirm-content strong{color:#1c1c1e;font-weight:600}
+dialog .permission-path{background:#f7f7f8!important;color:#1c1c1e!important;font-size:14px;border-radius:12px;padding:12px 14px}
+#webrtc-support-detail{color:#636366!important;font-size:13px}
+.device-danger-section p{color:#636366;font-size:14px}
+
+/* Agent 面板关闭按钮不裁切、tab 选中态可见 */
+.agent-dialog .agent-head .dialog-close{position:static;flex:none;margin:0}
+.agent-tabs button{color:#636366!important;background:transparent!important;box-shadow:none!important;font-size:14px}
+.agent-tabs button.active{background:#fff!important;color:#1c1c1e!important;box-shadow:0 1px 4px rgba(0,0,0,.12)!important;font-weight:600}
+.agent-form label,.example-param{font-size:15px!important}
+.agent-form :is(input,select,textarea),.example-param input{font-size:15px!important}
+.agent-hint{color:#8e8e93;font-size:13px}
+.agent-actions button{background:#e9e9ee!important;color:#1c1c1e!important;box-shadow:none!important;font-size:14px}
+.agent-actions button:not(:disabled):hover{background:#dedee5!important;color:#1c1c1e!important}
+[data-example] .agent-actions button{background:#007aff!important;color:#fff!important}
+
+/* 主页空状态与壁纸模式文字可读 */
+.gallery-empty p{color:#636366;font-size:13px}
+.empty-orbit{border-color:#d1d1d6;background:#fff;color:#8e8e93;box-shadow:none}
+body.wallpaper-active .gallery-intro h1,body.wallpaper-active .brand,
+body.wallpaper-active .gallery-count,body.wallpaper-active .gallery-empty h2{color:#fff}
+body.wallpaper-active .gallery-intro p,body.wallpaper-active .gallery-empty p,
+body.wallpaper-active .gallery-hint,body.wallpaper-active .brand-caption{color:rgba(255,255,255,.78)}
+.wallpaper-preview span{color:#636366!important;font-size:13px}
+.scan-device-copy small,.file-dialog .file-entry small{color:#6e6e73!important}
+.file-dialog .file-entry-action{color:#aeaeb2!important}
+.file-dialog .file-entry-action{color:#8e8e93!important}
+
+/* 行间分隔线统一；无按钮的状态行不占高度 */
+dialog .settings-fields>label+label{border-top:.5px solid #e5e5ea}
+dialog .settings-actions:not(:has(button)){display:none!important}
+dialog .settings-actions:has(>span:only-child){display:none!important}
+
+/* 卡内所有行统一分隔线（音频行/操控模式等卡内独立行） */
+dialog .settings-section>label,dialog .basic-settings-fields>label+label{border-top:.5px solid #e5e5ea}
+dialog .basic-settings-feedback:not(:has(button)),dialog .settings-section>div:empty{display:none!important}
+dialog .email-recipient-field{border-top:0!important}
+
+/* ===== 按钮统一规格 + 轻阴影（全站） ===== */
+button{height:34px;min-height:34px;padding:0 14px;font-size:14px;line-height:1;border-radius:10px;
+  box-shadow:0 1px 2px rgba(0,0,0,.08)!important}
+button:not(:disabled):hover{box-shadow:0 1px 3px rgba(0,0,0,.12)!important;transform:none}
+button .button-icon{width:18px;height:18px}
+.control-button{width:34px;padding:0}
+.dialog-close{width:34px;padding:0;border-radius:50%;box-shadow:none!important}
+.dialog-close:not(:disabled):hover{box-shadow:none!important}
+.social-expand{flex:none;min-width:64px;border-radius:999px}
+.social-event{border-radius:999px}
+.agent-tabs button{border-radius:10px}
+.agent-tabs button.active{box-shadow:0 1px 2px rgba(0,0,0,.10)!important}
+.mobile-more-grid button{min-height:34px;border-radius:10px;font-size:14px}
+.file-dialog .file-breadcrumb button{height:34px;min-height:34px;padding:0 8px;font-size:14px;box-shadow:none!important}
+dialog .drop-zone button{height:auto;min-height:0;padding:2px 4px;font-size:15px;box-shadow:none!important}
+dialog .sm-trigger{height:36px;min-height:36px;font-size:15px;box-shadow:none!important}
+.file-entry,.scan-device-row,.directory-entry{height:auto;box-shadow:none!important}
+.tile-device-controls button{height:100%;min-height:0;padding:0;box-shadow:none!important}
+.onestep-nav-controls button{width:26px;height:26px;min-height:26px;padding:3px;box-shadow:none!important}
+#fullscreen-controls-toggle,#device-dock-toggle{box-shadow:0 1px 4px rgba(0,0,0,.18)!important}
+.pair-card-action,.view-card-action,.connect-card-action{box-shadow:0 2px 8px rgba(0,0,0,.16)!important}
+.pair-card-action:hover,.view-card-action:hover{box-shadow:0 3px 10px rgba(0,0,0,.20)!important}
+@media(max-width:640px){
+  button{height:38px;min-height:38px;font-size:14px}
+  .dialog-close{width:38px}
+  .control-button{width:38px}
+  .onestep-nav-controls button{width:26px;height:26px;min-height:26px}
+}
+
+/* ===== 社交渠道：配置按钮紧挨右侧开关，字段宽度统一 ===== */
+dialog .social-head{justify-content:flex-start;gap:12px}
+dialog .social-head .ts-label{flex:1;min-width:0}
+dialog .social-body .ts-row input[type=text],
+dialog .social-body .ts-row input[type=password],
+dialog .social-body .ts-row select,
+dialog .social-body .ts-row .sm-trigger{flex:none;width:min(300px,60%);height:36px;min-height:36px;font-size:15px}
+dialog .social-events{justify-content:flex-end}
+
+/* ===== 卡片底部空子收紧 ===== */
+dialog .language-settings-section .settings-actions{display:none!important}
+dialog .settings-section{padding-bottom:4px!important}
+dialog .settings-fields>label:last-child,
+dialog .basic-settings-fields>label:last-child{border-bottom:0!important}
+dialog .dialog-error:empty,dialog .pair-error:empty,
+dialog .selection-list:empty,dialog .ts-hint:empty{display:none!important}
+dialog .settings-actions{margin-top:10px;min-height:34px}
+
+/* ===== 添加设备：扫码配对二维码卡片 ===== */
+.add-qr-card{display:flex;align-items:center;gap:18px;background:#f7f7f8;border-radius:14px;
+  padding:16px;margin-bottom:14px}
+.add-qr-card img{flex:none;width:200px;height:200px;border-radius:10px;background:#fff}
+.add-qr-card img.add-qr-dim{opacity:.35}
+.add-qr-copy{display:grid;gap:8px;min-width:0;color:#1c1c1e;font-size:15px}
+.add-qr-copy strong{font-size:15px;font-weight:600}
+.add-qr-hint{color:#8e8e93;font-size:13px;line-height:1.55}
+@media(max-width:640px){
+  .add-qr-card{flex-direction:column;text-align:center}
+}
+
+/* ===== 卡片上下间距对称 + 全站行高统一 ===== */
+/* 卡片内边距 4px + 行内边距 11px：首行距卡顶 = 末行距卡底 = 15px，左右 16px */
+dialog .settings-section,dialog .email-settings-section,
+dialog .onboarding-section,dialog .social-settings-section{padding:4px 16px!important}
+dialog .settings-fields>label,dialog .basic-settings-fields>label,
+dialog .email-settings-fields label,dialog .form-grid label,
+dialog .ts-row,dialog .settings-section>label,
+dialog .device-notify-options label,dialog .notify-options label,
+dialog .email-recipient-field{
+  min-height:58px;padding-top:11px!important;padding-bottom:11px!important;box-sizing:border-box}
+dialog .settings-actions{min-height:58px;margin-top:0;padding:11px 0;box-sizing:border-box}
+dialog .device-danger-section,dialog .wallpaper-settings-section{padding:15px 16px!important}
+dialog .social-body{padding-bottom:0}
+dialog .social-events-row{min-height:58px}
+
+/* 按钮字号强制统一（覆盖各组件旧字号），行高精确统一 58px */
+button{font-size:14px!important}
+dialog .sm-trigger{font-size:15px!important}
+dialog .drop-zone button{font-size:15px!important}
+dialog .sm-trigger:hover{box-shadow:none!important}
+dialog .settings-fields>label,dialog .basic-settings-fields>label,
+dialog .email-settings-fields label,dialog .form-grid label,
+dialog .settings-section>label,dialog .device-notify-options label,
+dialog .notify-options label,dialog .email-recipient-field,
+dialog .social-body .ts-row,dialog .tailscale-rows .ts-row{height:58px}
+dialog .social-head,dialog .doctor-row,dialog .social-events-row{height:auto;min-height:58px}
+dialog .social-head,dialog .doctor-row,dialog .social-events-row{height:auto!important;min-height:58px}
+
+/* 分隔线全站统一；帧率行与音频行间距收紧到统一行高 */
+dialog .settings-fields{margin-bottom:0!important;padding-bottom:0!important}
+dialog .settings-fields>label+label,dialog .settings-section>label,dialog .basic-settings-fields>label+label,
+dialog .device-notify-options label+label{border-top:1px solid #e3e3e8!important}
+dialog .audio-forward-toggle{min-height:58px!important;height:58px!important}
+dialog .audio-forward-toggle{border-top:1px solid #e3e3e8!important;margin-top:0!important}
+dialog .settings-fields>label{height:58px!important;min-height:58px!important}
+
+/* ===== 主页大改：顶部全局条 + 全面屏卡片 + 上下悬浮层自动隐藏 ===== */
+.device-dock,#device-dock-toggle{display:none!important}
+.device-shell-renderer{display:none!important}
+.console-shell{padding-top:0!important;padding-bottom:10px!important}
+.top-bar{flex:none;height:58px;display:flex;align-items:center;gap:10px;padding:10px 2px 4px}
+.top-brand{background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top-button{height:34px;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:#1c1c1e;
+  font-size:14px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+.top-button:hover{background:#f7f7fa}
+.top-button.top-primary{background:#0a84ff;color:#fff;font-weight:600}
+.top-button.top-primary:hover{background:#0a84ff}
+.top-button .button-icon{width:16px;height:16px}
+.top-button.top-primary .button-icon{filter:invert(1)}
+.top-logout{width:38px;padding:0;justify-content:center;color:#636366}
+.top-more{display:none}
+.gallery-viewport{height:calc(100vh - 76px)!important;min-height:480px!important;margin-top:0!important}
+body.wallpaper-active .top-brand,body.wallpaper-active .top-button{background:rgba(255,255,255,.92)}
+
+/* 全面屏卡片：无边框，画面铺满 */
+.device-card{border:0!important;border-radius:28px!important;overflow:hidden;background:#0d1017!important;
+  box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.device-card::before,.device-card::after{display:none!important}
+.device-card.center-card{box-shadow:0 0 0 2px #0a84ff,0 10px 30px rgba(0,0,0,.22)}
+.card-preview{position:absolute!important;inset:0!important;margin:0!important;border:0!important;border-radius:0!important;
+  background:linear-gradient(165deg,#4a5a7a,#1a2030 60%,#0d1017)}
+.card-preview::before{display:none!important}
+.card-topline{display:none!important}
+
+/* 顶部状态层 */
+.card-top-layer{position:absolute;z-index:6;top:0;left:0;right:0;padding:14px 16px;display:flex;align-items:center;gap:7px;
+  background:linear-gradient(rgba(0,0,0,.38),transparent);color:#fff;pointer-events:none;
+  transition:transform .35s ease,opacity .35s ease}
+.card-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#34c759}
+.card-dot.off{background:#c7c7cc}
+.card-top-layer .card-name{font-size:14px;font-weight:600;color:#fff;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-meta{margin-left:auto;font-size:11px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 底部操作横条：整体一条背景占满，按钮无圆形背景 */
+.card-ops{position:absolute;z-index:6;bottom:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;
+  background:rgba(20,22,28,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transition:transform .35s ease,opacity .35s ease}
+.card-ops button{width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:10px;background:transparent;
+  color:#fff;font-size:16px;box-shadow:none!important;display:grid;place-items:center}
+.card-ops button:hover{background:rgba(255,255,255,.14);box-shadow:none!important}
+.card-menu{position:absolute;z-index:8;right:10px;bottom:68px;width:168px;padding:6px;border-radius:14px;
+  background:rgba(255,255,255,.97);box-shadow:0 8px 28px rgba(0,0,0,.28);display:grid}
+.card-menu[hidden]{display:none!important}
+.card-menu button{height:36px;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;
+  color:#1c1c1e;font-size:13px;text-align:left;box-shadow:none!important}
+.card-menu button:hover{background:#f2f2f7;box-shadow:none!important}
+.card-menu .card-menu-danger{color:#ff3b30}
+
+/* 把手：底部居中，下边缘紧贴卡片下边缘，仅上两角圆角 */
+.card-handle{position:absolute;z-index:7;left:50%;bottom:0;transform:translateX(-50%);
+  width:52px;height:20px;min-height:20px;padding:0;border:0;border-radius:10px 10px 0 0;
+  background:rgba(20,22,28,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  color:#fff;font-size:11px;box-shadow:none!important;display:none;align-items:center;justify-content:center}
+.device-card.layers-hidden .card-top-layer{transform:translateY(-100%);opacity:0}
+.device-card.layers-hidden .card-ops{transform:translateY(100%);opacity:0;pointer-events:none}
+.device-card.layers-hidden .card-handle{display:flex}
+
+/* 平铺 */
+.device-tile-item .device-card{box-shadow:0 6px 24px rgba(0,0,0,.16)}
+.device-tile-item .device-card.center-card{box-shadow:0 0 0 2px #0a84ff,0 10px 30px rgba(0,0,0,.20)}
+.tile-device-controls{display:none!important}
+
+/* OneStep：主屏全套，侧边小屏只留状态层+把手 */
+.onestep-side-screen .card-ops,.onestep-side-screen .card-menu{display:none!important}
+.onestep-side-screen .card-top-layer{padding:9px 11px}
+.onestep-side-screen .card-top-layer .card-name{font-size:12px}
+.onestep-side-screen .card-meta{display:none}
+.onestep-device-card{border-radius:22px!important}
+
+/* 全屏：上下层同样自动隐藏 + 把手 */
+.fullscreen-top-layer{position:absolute;z-index:11;top:0;left:0;right:0;padding:16px 20px;display:flex;align-items:center;gap:8px;
+  background:linear-gradient(rgba(0,0,0,.42),transparent);color:#fff;font-size:15px;font-weight:600;pointer-events:none;
+  transition:transform .35s ease,opacity .35s ease}
+.fullscreen-top-layer .card-meta{font-size:12px;font-weight:400}
+.fullscreen-preview-host.layers-hidden .fullscreen-top-layer{transform:translateY(-100%);opacity:0}
+.fullscreen-device-controls{left:0!important;right:0!important;bottom:0!important;width:100%!important;height:60px!important;
+  padding:10px 14px!important;border-radius:0!important;background:rgba(20,22,28,.55)!important;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:none!important;
+  transform:translateY(100%)!important;transition:transform .35s ease,opacity .35s ease!important}
+.fullscreen-device-controls.visible{transform:translateY(0)!important;opacity:1!important}
+.fullscreen-device-controls button{background:transparent!important;border-radius:10px!important;color:#fff;font-size:16px;box-shadow:none!important}
+.fullscreen-device-controls button:hover{background:rgba(255,255,255,.14)!important}
+.fullscreen-device-controls button .button-icon{filter:invert(1)}
+#fullscreen-controls-toggle{position:absolute;z-index:12;left:50%!important;bottom:0!important;transform:translateX(-50%);
+  width:52px!important;height:20px!important;min-height:20px;padding:0;border:0;border-radius:10px 10px 0 0!important;
+  background:rgba(20,22,28,.55)!important;backdrop-filter:blur(14px);color:#fff;font-size:11px;
+  display:flex;align-items:center;justify-content:center;box-shadow:none!important}
+#fullscreen-controls-toggle.hidden-control{display:none!important}
+
+@media(max-width:768px){
+  .top-button{padding:0 10px;font-size:13px}
+  .top-button .button-icon{display:none}
+  .top-more{display:inline-flex}
+  .gallery-viewport{height:calc(100vh - 70px)!important;min-height:420px!important}
+  .card-ops{padding:8px 8px}
+  .card-ops button{width:38px;height:38px;min-height:38px}
+}
+
+/* 布局修正：顶部按钮深字、卡角裁切、操作按钮无圆形底、中心描边 */
+.top-button{color:#1c1c1e!important;background:#fff!important}
+.top-button.top-primary{background:#0a84ff!important;color:#fff!important}
+.top-brand{color:#1c1c1e}
+.card-preview{border-radius:28px!important}
+.card-top-layer{border-radius:28px 28px 0 0}
+.card-ops{border-radius:0 0 28px 28px}
+.card-ops button{background:transparent!important}
+.card-ops button:hover{background:rgba(255,255,255,.14)!important}
+.device-card.center-card{outline:2px solid #0a84ff;outline-offset:2px}
+.onestep-device-card{border-radius:22px!important}
+.onestep-device-card .card-preview{border-radius:22px!important}
+.onestep-device-card .card-top-layer{border-radius:22px 22px 0 0}
+.onestep-device-card .card-ops{border-radius:0 0 22px 22px}
+/* OneStep 状态区/导航在浅底上改深字，主屏高度收进视口 */
+.onestep-status-area,.onestep-navigation{color:#1c1c1e!important}
+.onestep-metric-label,.onestep-metric small,.onestep-nav-title{color:#636366!important}
+.onestep-metric-ring span{color:#1c1c1e!important}
+.onestep-nav-controls button img{filter:invert(1)}
+.onestep-screen-deck{height:calc(100vh - 76px - 118px - 46px);min-height:320px}
+.onestep-main-screen{height:100%!important}
+.onestep-main-screen .device-card{height:100%!important}
+@media(max-width:640px){.onestep-screen-deck{height:calc(100vh - 70px - 96px - 44px)}}
+html:not(.tile-layout):not(.onestep-layout-active) .device-card{box-shadow:0 8px 24px rgba(0,0,0,.14)!important}
+html:not(.tile-layout):not(.onestep-layout-active) .device-card.center-card{box-shadow:0 0 0 2px #0a84ff,0 12px 32px rgba(0,0,0,.18)!important}
+.onestep-side-screens{display:flex;flex-direction:column;gap:10px;height:100%!important}
+.onestep-side-screen{flex:1;min-height:0}
+.onestep-side-screen .device-card{height:100%!important}
+.device-card.layers-hidden .card-top-layer,.device-card.layers-hidden .card-ops{visibility:hidden;transition:transform .35s ease,opacity .35s ease,visibility 0s .35s}
+.card-preview{background:linear-gradient(165deg,#4a5a7a,#1a2030 60%,#0d1017)!important}
+
+/* Lucide 图标：卡片横条/把手白色，菜单深色，尺寸统一 */
+.card-ops button .button-icon{width:20px;height:20px;filter:brightness(0) invert(1);opacity:.95}
+.card-handle .button-icon,#fullscreen-controls-toggle .button-icon{width:15px;height:15px;filter:brightness(0) invert(1);opacity:.95;transform:none}
+.card-menu button{display:flex;align-items:center;gap:9px}
+.card-menu button .button-icon{width:18px;height:18px;filter:none;opacity:.85}
+.card-menu .card-menu-danger .button-icon{filter:invert(24%) sepia(93%) saturate(4635%) hue-rotate(343deg) brightness(97%) contrast(102%)}
+.top-logout .button-icon{width:18px;height:18px;filter:none;opacity:.8}
+.empty-orbit .button-icon{width:30px;height:30px;filter:none;opacity:.55}
+.doctor-icon{display:inline-block;width:16px;height:16px;filter:none;opacity:.85;vertical-align:-3px;margin-right:6px}
+.sm-check{display:grid;place-items:center}
+.sm-check-icon{width:16px;height:16px;filter:brightness(0) invert(1);opacity:1}
+.card-menu button{color:#1c1c1e!important}
+.card-menu .card-menu-danger{color:#ff3b30!important}
+.onestep-nav-controls button img{filter:none;opacity:.85}
+.top-button .button-icon{width:17px;height:17px;filter:none;opacity:.85}
+.top-button.top-primary .button-icon{filter:brightness(0) invert(1);opacity:1}
+
+/* 更多菜单项增多后可滚动 */
+.card-menu{max-height:min(70vh,560px);overflow-y:auto}
+
+/* 自动隐藏裁切：上下条滑出时超出卡片/视口边缘的部分完全消失（纯滑动，不淡出） */
+.device-card{overflow:hidden!important}
+.fullscreen-preview-host,.device-fullscreen-dialog{overflow:hidden!important}
+.card-top-layer,.card-ops,.fullscreen-top-layer{transition:transform .35s ease}
+.device-card.layers-hidden .card-top-layer{transform:translateY(-101%);opacity:1;visibility:hidden;transition:transform .35s ease,visibility 0s .35s}
+.device-card.layers-hidden .card-ops{transform:translateY(101%);opacity:1;visibility:hidden;transition:transform .35s ease,visibility 0s .35s}
+.fullscreen-preview-host.layers-hidden .fullscreen-top-layer{transform:translateY(-101%);opacity:1;visibility:hidden;transition:transform .35s ease,visibility 0s .35s}
+.fullscreen-device-controls{opacity:1!important;transition:transform .35s ease!important}
+
+/* 主页顶部条 logo */
+.top-brand{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 8px}
+.top-brand-logo{width:30px;height:30px;object-fit:contain;display:block}
+
+/* hover 不移动：居中定位元素 hover 时保持原定位变换，严禁跳动 */
+.card-handle:hover,#fullscreen-controls-toggle:hover{transform:translateX(-50%)!important}
+#device-dock-toggle:hover{transform:translate(-50%,0)!important}
+.view-card-action:not(:disabled):hover{transform:translateY(-32px)}
+.onestep-layout .onestep-device-card .view-card-action:hover{transform:translateY(-14px)}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action:hover{transform:none}
+
+/* 更多小弹窗：hover 浅灰底深色字（删除项红字），滚轮只滚菜单不传导外层 */
+.card-menu{overscroll-behavior:contain}
+.card-menu button:hover{background:#f2f2f7!important;color:#1c1c1e!important;box-shadow:none!important}
+.card-menu button:hover .button-icon{filter:none!important;opacity:.85}
+.card-menu .card-menu-danger:hover{color:#ff3b30!important}
+.card-menu .card-menu-danger:hover .button-icon{filter:invert(24%) sepia(93%) saturate(4635%) hue-rotate(343deg) brightness(97%) contrast(102%)!important}
+
+/* 隐私窗口接管提示：居中胶囊，不拦截操作条/把手/画面点击 */
+.privacy-prompt{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
+  padding:12px 20px;border-radius:14px;background:rgba(20,22,28,.72);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);color:#fff;font-size:15px;font-weight:600;white-space:nowrap;
+  pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.privacy-prompt[hidden]{display:none!important}
+
+/* 把手居中不用 transform，hover 绝不移动 */
+.card-handle{left:calc(50% - 26px)!important;transform:none!important;transition:none!important}
+.card-handle:hover{transform:none!important}
+#fullscreen-controls-toggle{left:calc(50% - 29px)!important;transform:none!important;transition:none!important}
+#fullscreen-controls-toggle:hover{transform:none!important}
+
+/* ===== hover 绝不移动：同类遗留全站清理 =====
+   原则：按钮不再用 transform 居中/偏移，hover/active 无位移无缩放，
+   全局按钮过渡去掉 transform（上下条滑入滑出是容器动画，不受影响）。 */
+button{transition:background-color .18s ease,box-shadow .18s ease,color .18s ease,opacity .18s ease!important}
+button:not(:disabled):hover,button:not(:disabled):active{transform:none}
+/* 音频启用按钮：inset+margin 居中，不用 transform */
+.audio-enable-button{left:0!important;right:0!important;top:0!important;bottom:0!important;
+  margin:auto!important;width:fit-content;height:fit-content;transform:none!important}
+.audio-enable-button:hover{transform:none!important}
+/* 移动端 Dock 把手：left 计算居中，显隐只用 translateY */
+#device-dock-toggle{left:calc(50% - 29px)!important;transform:translateY(12px)!important}
+#device-dock.mobile-dock-collapsed:not(.hidden) + #device-dock-toggle{transform:translateY(0)!important}
+@media(max-width:640px){#device-dock-toggle{left:calc(50% - 27px)!important}}
+/* 播放/连接按钮：偏移改 margin，hover 不动 */
+.view-card-action{transform:none!important;margin-top:-32px;transition:background-color .18s ease,box-shadow .18s ease!important}
+.view-card-action:not(:disabled):hover,.connect-card-action:not(:disabled):hover{transform:none!important}
+.tile-layout .device-card .view-card-action,.tile-layout .device-card .connect-card-action{
+  transform:none!important;margin-top:var(--tile-play-offset,-32px)!important}
+.onestep-layout .onestep-device-card .view-card-action{transform:none!important;margin-top:-14px}
+.onestep-layout .onestep-side-screen .onestep-device-card .view-card-action{transform:none!important;margin-top:0}
+.onestep-layout .onestep-device-card .view-card-action:hover{transform:none!important}
+#device-dock-toggle:hover{transform:translateY(12px)!important}
+#device-dock.mobile-dock-collapsed:not(.hidden) + #device-dock-toggle:hover{transform:translateY(0)!important}
+
+/* 未投屏时顶部状态条始终显示（底部操作条仍自动隐藏） */
+.device-card.layers-hidden.top-pinned .card-top-layer{transform:none!important;visibility:visible!important;opacity:1!important;transition:transform .35s ease}
+.fullscreen-preview-host.layers-hidden.top-pinned .fullscreen-top-layer{transform:none!important;visibility:visible!important;opacity:1!important;transition:transform .35s ease}
+
+.top-brand-community{font-weight:600;color:#86868b;}
