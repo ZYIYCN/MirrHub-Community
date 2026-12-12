@@ -1548,13 +1548,33 @@ function layoutOneStep() {
     .map(key => knownDevices.findIndex(device => oneStepDeviceKey(device) === key))
     .filter(index => index >= 0);
   side.hidden = sideIndexes.length === 0;
+  const aspectOf = object => {
+    const session = sessions.get(object?.userData.card.serial);
+    const videoAspectRatio = session?.videoAspectRatio || 1080 / 2400;
+    return phoneLayout && videoAspectRatio > 1 ? 1 / videoAspectRatio : videoAspectRatio;
+  };
+  // 牌桌高度取可用视口高度，宽度按主屏画面比例反推并居中：
+  // 主屏宽度占满其列、高度由画面比例决定且完整可见；右侧列表同高并独立上下滚动，左侧不滚动。
+  const mainObject0 = carouselObjects[centerIndex];
+  const mainRatio = (basicSettings.oneStepMainRatio || 80) / 100;
+  const gridStyle0 = getComputedStyle(tileGrid);
+  const deckHeight = Math.max(320,
+    tileGrid.clientHeight
+      - parseFloat(gridStyle0.paddingTop || '0')
+      - parseFloat(gridStyle0.paddingBottom || '0')
+      - statusArea.offsetHeight
+      - nav.offsetHeight
+      - 2);
+  const deckWidth = Math.min(tileGrid.clientWidth, Math.round(deckHeight * aspectOf(mainObject0) / mainRatio));
+  deck.style.width = `${Math.max(1, deckWidth)}px`;
+  deck.style.height = `${Math.round(deckHeight)}px`;
+  deck.style.margin = '0 auto';
   const setCard = (object, index, target, isMain) => {
     const targetWidth = target.clientWidth;
-    const session = sessions.get(object.userData.card.serial);
-    const videoAspectRatio = session?.videoAspectRatio || 1080 / 2400;
-    const displayAspectRatio = phoneLayout && videoAspectRatio > 1 ? 1 / videoAspectRatio : videoAspectRatio;
+    const displayAspectRatio = aspectOf(object);
     const targetHeight = Math.max(1, Math.round(targetWidth / displayAspectRatio));
-    target.style.height = `${targetHeight}px`;
+    target.style.height = 'auto';
+    target.style.aspectRatio = String(displayAspectRatio);
     object.element.style.width = '100%';
     object.element.style.height = '100%';
     object.element.style.setProperty('--phone-video-width', `${Math.round(targetHeight)}px`);
@@ -1578,15 +1598,7 @@ function layoutOneStep() {
     if (object) setCard(object, index, item, false);
   }
   tileGrid.style.setProperty('--tile-bottom-padding', '0px');
-  const gridStyle = getComputedStyle(tileGrid);
-  const sideListHeight = Math.max(1,
-    tileGrid.clientHeight
-      - parseFloat(gridStyle.paddingTop || '0')
-      - parseFloat(gridStyle.paddingBottom || '0')
-      - statusArea.offsetHeight
-      - nav.offsetHeight
-      - 2);
-  side.style.height = `${Math.round(sideListHeight)}px`;
+  side.style.height = '100%';
 }
 
 function oneStepDeviceKey(device) {

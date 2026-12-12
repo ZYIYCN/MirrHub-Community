@@ -1933,3 +1933,23 @@ button:not(:disabled):hover,button:not(:disabled):active{transform:none}
 .fullscreen-preview-host.layers-hidden.top-pinned .fullscreen-top-layer{transform:none!important;visibility:visible!important;opacity:1!important;transition:transform .35s ease}
 
 .top-brand-community{font-weight:600;color:#86868b;}
+
+/* OneStep 修正：文字与图标白色、右侧列表独立滚动、卡片宽度占满高度按画面比例、侧屏无底部把手 */
+html.onestep-layout-active .top-brand,
+html.onestep-layout-active .top-button{background:rgba(20,22,28,.55)!important;color:#fff!important}
+html.onestep-layout-active .top-button.top-primary{background:#0a84ff!important;color:#fff!important}
+html.onestep-layout-active .top-brand .button-icon,
+html.onestep-layout-active .top-button .button-icon{filter:brightness(0) invert(1)!important;opacity:1}
+html.onestep-layout-active .top-brand-community{color:#fff!important}
+.onestep-status-area,.onestep-navigation{background:rgba(20,22,28,.55)!important;color:#fff!important}
+.onestep-metric,.onestep-metric-label,.onestep-metric small,.onestep-nav-title{color:#fff!important}
+.onestep-metric-ring span{color:#fff!important}
+.onestep-nav-controls button img{filter:brightness(0) invert(1)!important;opacity:1}
+.onestep-screen-deck{align-items:flex-start;overflow:hidden}
+.onestep-main-screen{height:auto!important;overflow:hidden}
+.onestep-main-screen .device-card{width:100%!important;height:100%!important}
+.onestep-side-screens{height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
+.onestep-side-screen{flex:none!important;width:100%}
+.onestep-side-screen .device-card{width:100%!important;height:100%!important}
+.onestep-side-screen .card-handle{display:none!important}
+.onestep-status-area{display:none!important}
