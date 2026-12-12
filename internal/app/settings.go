@@ -16,12 +16,15 @@ const settingsVersion = 1
 const MaxConcurrentSessionsLimit = 64
 
 const (
-	LayoutModeScroll = "scroll"
-	LayoutModeTile   = "tile"
-	ControlModeMain  = "primary"
-	ControlModeAll   = "all"
-	MinScreenScale   = 50
-	MaxScreenScale   = 100
+	LayoutModeScroll    = "scroll"
+	LayoutModeTile      = "tile"
+	LayoutModeOneStep   = "onestep"
+	ControlModeMain     = "primary"
+	ControlModeAll      = "all"
+	MinScreenScale      = 50
+	MaxScreenScale      = 100
+	MinOneStepMainRatio = 65
+	MaxOneStepMainRatio = 80
 )
 
 type BasicSettings struct {
@@ -29,6 +32,8 @@ type BasicSettings struct {
 	LayoutMode            string `json:"layoutMode"`
 	ScreenScale           int    `json:"screenScale"`
 	ControlMode           string `json:"controlMode"`
+	OneStepSideScreens    int    `json:"oneStepSideScreens"`
+	OneStepMainRatio      int    `json:"oneStepMainRatio"`
 }
 
 type DeviceSettings struct {
@@ -73,6 +78,8 @@ type settingsFile struct {
 	LayoutMode            string                           `json:"layoutMode,omitempty"`
 	ScreenScale           int                              `json:"screenScale,omitempty"`
 	ControlMode           string                           `json:"controlMode,omitempty"`
+	OneStepSideScreens    int                              `json:"oneStepSideScreens,omitempty"`
+	OneStepMainRatio      int                              `json:"oneStepMainRatio,omitempty"`
 }
 
 type SettingsStore struct {
@@ -88,6 +95,8 @@ type SettingsStore struct {
 	layoutMode            string
 	screenScale           int
 	controlMode           string
+	oneStepSideScreens    int
+	oneStepMainRatio      int
 }
 
 func NewSettingsStore(path string, defaults DeviceSettings, defaultConcurrency ...int) (*SettingsStore, error) {
@@ -113,6 +122,8 @@ func NewSettingsStore(path string, defaults DeviceSettings, defaultConcurrency .
 		layoutMode:            LayoutModeScroll,
 		screenScale:           MaxScreenScale,
 		controlMode:           ControlModeMain,
+		oneStepSideScreens:    2,
+		oneStepMainRatio:      MaxOneStepMainRatio,
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -200,6 +211,15 @@ func NewSettingsStore(path string, defaults DeviceSettings, defaultConcurrency .
 		}
 		store.controlMode = saved.ControlMode
 	}
+	if saved.OneStepSideScreens != 0 {
+		if err := validateOneStepSideScreens(saved.OneStepSideScreens); err != nil {
+			return nil, fmt.Errorf("invalid saved OneStep side screen count: %w", err)
+		}
+		store.oneStepSideScreens = saved.OneStepSideScreens
+	}
+	if saved.OneStepMainRatio != 0 {
+		store.oneStepMainRatio = max(MinOneStepMainRatio, min(saved.OneStepMainRatio, MaxOneStepMainRatio))
+	}
 	return store, nil
 }
 
@@ -211,10 +231,18 @@ func (s *SettingsStore) BasicSettings() BasicSettings {
 		LayoutMode:            s.layoutMode,
 		ScreenScale:           s.screenScale,
 		ControlMode:           s.controlMode,
+		OneStepSideScreens:    s.oneStepSideScreens,
+		OneStepMainRatio:      s.oneStepMainRatio,
 	}
 }
 
 func (s *SettingsStore) PutBasicSettings(settings BasicSettings) error {
+	if settings.OneStepSideScreens == 0 {
+		settings.OneStepSideScreens = 2
+	}
+	if settings.OneStepMainRatio == 0 {
+		settings.OneStepMainRatio = MaxOneStepMainRatio
+	}
 	if err := validateBasicSettings(settings); err != nil {
 		return err
 	}
@@ -225,16 +253,22 @@ func (s *SettingsStore) PutBasicSettings(settings BasicSettings) error {
 		LayoutMode:            s.layoutMode,
 		ScreenScale:           s.screenScale,
 		ControlMode:           s.controlMode,
+		OneStepSideScreens:    s.oneStepSideScreens,
+		OneStepMainRatio:      s.oneStepMainRatio,
 	}
 	s.maxConcurrentSessions = settings.MaxConcurrentSessions
 	s.layoutMode = settings.LayoutMode
 	s.screenScale = settings.ScreenScale
 	s.controlMode = settings.ControlMode
+	s.oneStepSideScreens = settings.OneStepSideScreens
+	s.oneStepMainRatio = settings.OneStepMainRatio
 	if err := s.persistLocked(); err != nil {
 		s.maxConcurrentSessions = previous.MaxConcurrentSessions
 		s.layoutMode = previous.LayoutMode
 		s.screenScale = previous.ScreenScale
 		s.controlMode = previous.ControlMode
+		s.oneStepSideScreens = previous.OneStepSideScreens
+		s.oneStepMainRatio = previous.OneStepMainRatio
 		return err
 	}
 	return nil
@@ -583,6 +617,8 @@ func (s *SettingsStore) persistLocked() error {
 		LayoutMode:            s.layoutMode,
 		ScreenScale:           s.screenScale,
 		ControlMode:           s.controlMode,
+		OneStepSideScreens:    s.oneStepSideScreens,
+		OneStepMainRatio:      s.oneStepMainRatio,
 	}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode device settings: %w", err)
@@ -615,12 +651,36 @@ func validateBasicSettings(settings BasicSettings) error {
 	if err := validateScreenScale(settings.ScreenScale); err != nil {
 		return err
 	}
+	if settings.OneStepSideScreens != 0 {
+		if err := validateOneStepSideScreens(settings.OneStepSideScreens); err != nil {
+			return err
+		}
+	}
+	if settings.OneStepMainRatio != 0 {
+		if err := validateOneStepMainRatio(settings.OneStepMainRatio); err != nil {
+			return err
+		}
+	}
 	return validateControlMode(settings.ControlMode)
 }
 
 func validateLayoutMode(mode string) error {
-	if mode != LayoutModeScroll && mode != LayoutModeTile {
-		return errors.New("layoutMode must be scroll or tile")
+	if mode != LayoutModeScroll && mode != LayoutModeTile && mode != LayoutModeOneStep {
+		return errors.New("layoutMode must be scroll, tile, or onestep")
+	}
+	return nil
+}
+
+func validateOneStepSideScreens(count int) error {
+	if count < 1 || count > 8 {
+		return errors.New("oneStepSideScreens must be between 1 and 8")
+	}
+	return nil
+}
+
+func validateOneStepMainRatio(ratio int) error {
+	if ratio < MinOneStepMainRatio || ratio > MaxOneStepMainRatio {
+		return fmt.Errorf("oneStepMainRatio must be between %d and %d", MinOneStepMainRatio, MaxOneStepMainRatio)
 	}
 	return nil
 }

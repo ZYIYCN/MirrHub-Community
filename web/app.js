@@ -126,6 +126,8 @@ let basicSettings = {
   layoutMode: 'scroll',
   screenScale: 100,
   controlMode: 'primary',
+  oneStepSideScreens: 2,
+  oneStepMainRatio: 80
 };
 let basicSettingsSaveTimer = 0;
 let basicSettingsRevision = 0;
@@ -294,10 +296,13 @@ const legacyConcurrencyInput = document.querySelector('#setting-max-concurrent')
 const legacyConcurrencyValue = legacyConcurrencyInput?.value || '12';
 legacyConcurrencyInput?.closest('.settings-section')?.remove();
 document.querySelector('.device-danger-section').insertAdjacentHTML('beforebegin', '<section class="settings-section language-settings-section"><h3>语言设置</h3><div class="settings-fields settings-fields-single"><label>界面语言<select id="setting-language"><option value="zh-CN">中文</option><option value="en">English</option></select></label></div><div class="settings-actions"><span id="language-settings-status" class="settings-status">已保存</span></div></section>');
-document.querySelector('.language-settings-section').insertAdjacentHTML('beforebegin', `<section class="settings-section basic-settings-section"><h3>基础设置</h3><div class="basic-settings-fields"><label>投屏并发<div class="setting-with-unit"><input id="setting-max-concurrent" type="number" min="1" max="64" step="1" value="${legacyConcurrencyValue}" inputmode="numeric"><span>台</span></div></label><label>布局设置<select id="setting-layout-mode"><option value="scroll">滚动布局</option><option value="tile">平铺布局</option></select></label><label>屏幕尺寸<div class="screen-size-setting"><input id="setting-screen-scale" type="range" min="50" max="100" step="1" value="100"><output id="setting-screen-scale-value" for="setting-screen-scale">100%</output></div></label><label>操控模式<select id="setting-control-mode"><option value="primary">仅主屏可操控</option><option value="all">所有屏幕均可操控</option></select></label></div><div class="basic-settings-feedback"><span id="basic-settings-status" class="settings-status">读取中</span></div></section>`);
+document.querySelector('.language-settings-section').insertAdjacentHTML('beforebegin', `<section class="settings-section basic-settings-section"><h3>基础设置</h3><div class="basic-settings-fields"><label>投屏并发<div class="setting-with-unit"><input id="setting-max-concurrent" type="number" min="1" max="64" step="1" value="${legacyConcurrencyValue}" inputmode="numeric"><span>台</span></div></label><label>布局设置<select id="setting-layout-mode"><option value="scroll">滚动布局</option><option value="tile">平铺布局</option><option value="onestep">OneStep 布局</option></select></label><label>侧边小屏数量<select id="setting-onestep-side-screens">${Array.from({length:8},(_,i)=>`<option value="${i+1}">${i+1} 个</option>`).join('')}</select></label><label>主屏宽度占比<div class="screen-size-setting"><input id="setting-onestep-main-ratio" type="range" min="65" max="80" step="1" value="80"><output id="setting-onestep-main-ratio-value" for="setting-onestep-main-ratio">80%</output></div></label><label>屏幕尺寸<div class="screen-size-setting"><input id="setting-screen-scale" type="range" min="50" max="100" step="1" value="100"><output id="setting-screen-scale-value" for="setting-screen-scale">100%</output></div></label><label>操控模式<select id="setting-control-mode"><option value="primary">仅主屏可操控</option><option value="all">所有屏幕均可操控</option></select></label></div><div class="basic-settings-feedback"><span id="basic-settings-status" class="settings-status">读取中</span></div></section>`);
 
 const maxConcurrentInput = document.querySelector('#setting-max-concurrent');
 const layoutModeInput = document.querySelector('#setting-layout-mode');
+const oneStepSideScreensInput = document.querySelector('#setting-onestep-side-screens');
+const oneStepMainRatioInput = document.querySelector('#setting-onestep-main-ratio');
+const oneStepMainRatioValue = document.querySelector('#setting-onestep-main-ratio-value');
 const screenScaleInput = document.querySelector('#setting-screen-scale');
 const screenScaleValue = document.querySelector('#setting-screen-scale-value');
 const controlModeInput = document.querySelector('#setting-control-mode');
@@ -731,6 +736,10 @@ function setBasicSettingsStatus(message, failed = false) {
 function updateBasicSettingsForm(settings) {
   maxConcurrentInput.value = String(settings.maxConcurrentSessions);
   layoutModeInput.value = settings.layoutMode;
+  oneStepSideScreensInput.value = String(settings.oneStepSideScreens);
+  oneStepMainRatioInput.value = String(settings.oneStepMainRatio);
+  oneStepMainRatioValue.value = `${settings.oneStepMainRatio}%`;
+  oneStepMainRatioValue.textContent = `${settings.oneStepMainRatio}%`;
   screenScaleInput.value = String(settings.screenScale);
   screenScaleValue.value = `${settings.screenScale}%`;
   screenScaleValue.textContent = `${settings.screenScale}%`;
@@ -740,15 +749,21 @@ function updateBasicSettingsForm(settings) {
 function readBasicSettingsForm() {
   const maxConcurrentSessions = Number(maxConcurrentInput.value);
   const screenScale = Number(screenScaleInput.value);
+  const oneStepMainRatio = Number(oneStepMainRatioInput.value);
   if (!Number.isInteger(maxConcurrentSessions) || maxConcurrentSessions < 1 || maxConcurrentSessions > 64) {
     throw new Error('请输入 1–64');
   }
   if (!Number.isInteger(screenScale) || screenScale < 50 || screenScale > 100) {
     throw new Error('屏幕尺寸范围 50%–100%');
   }
+  if (!Number.isInteger(oneStepMainRatio) || oneStepMainRatio < 65 || oneStepMainRatio > 80) {
+    throw new Error('主屏宽度占比范围 65%–80%');
+  }
   return {
     maxConcurrentSessions,
-    layoutMode: layoutModeInput.value === 'tile' ? 'tile' : 'scroll',
+    layoutMode: ['tile','onestep'].includes(layoutModeInput.value) ? layoutModeInput.value : 'scroll',
+    oneStepSideScreens: Math.max(1, Math.min(8, Number(oneStepSideScreensInput.value) || 2)),
+    oneStepMainRatio,
     screenScale,
     controlMode: controlModeInput.value === 'all' ? 'all' : 'primary'
   };
@@ -757,10 +772,16 @@ function readBasicSettingsForm() {
 function applyBasicSettings(settings) {
   basicSettings = {...settings};
   document.documentElement.classList.toggle('tile-layout', settings.layoutMode === 'tile');
+  document.documentElement.classList.toggle('onestep-layout-active', settings.layoutMode === 'onestep');
+  oneStepSideScreensInput.closest('label').hidden = settings.layoutMode !== 'onestep';
+  oneStepMainRatioInput.closest('label').hidden = settings.layoutMode !== 'onestep';
+  oneStepMainRatioValue.value = `${settings.oneStepMainRatio}%`;
+  oneStepMainRatioValue.textContent = `${settings.oneStepMainRatio}%`;
   screenScaleValue.value = `${settings.screenScale}%`;
   screenScaleValue.textContent = `${settings.screenScale}%`;
   galleryViewport.setAttribute('aria-label', settings.layoutMode === 'tile'
-    ? '设备卡片平铺布局' : '设备卡片，可左右拖动或滚动鼠标滚轮切换');
+    ? '设备卡片平铺布局'
+    : settings.layoutMode === 'onestep' ? 'OneStep 设备屏幕布局' : '设备卡片，可左右拖动或滚动鼠标滚轮切换');
   updateSessionControlStates();
   scheduleResponsiveLayout();
 }
@@ -772,7 +793,9 @@ async function loadBasicSettings() {
     if (!response.ok) throw new Error(payload.error || '无法读取基础设置');
     const settings = {
       maxConcurrentSessions: Number(payload.maxConcurrentSessions),
-      layoutMode: payload.layoutMode === 'tile' ? 'tile' : 'scroll',
+      layoutMode: ['tile','onestep'].includes(payload.layoutMode) ? payload.layoutMode : 'scroll',
+      oneStepSideScreens: Math.max(1, Math.min(8, Number(payload.oneStepSideScreens) || 2)),
+      oneStepMainRatio: Math.max(65, Math.min(80, Number(payload.oneStepMainRatio) || 80)),
         screenScale: Number(payload.screenScale),
       controlMode: payload.controlMode === 'all' ? 'all' : 'primary'
     };
@@ -3335,6 +3358,8 @@ maxConcurrentInput.addEventListener('keydown', event => {
   if (event.key === 'Enter') scheduleBasicSettingsSave();
 });
 layoutModeInput.addEventListener('change', scheduleBasicSettingsSave);
+oneStepSideScreensInput.addEventListener('change', scheduleBasicSettingsSave);
+oneStepMainRatioInput.addEventListener('input', scheduleBasicSettingsSave);
 screenScaleInput.addEventListener('input', scheduleBasicSettingsSave);
 controlModeInput.addEventListener('change', scheduleBasicSettingsSave);
 const dockResizeObserver = new ResizeObserver(() => {

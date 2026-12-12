@@ -166,14 +166,18 @@ func TestSettingsStorePersistsBasicSettings(t *testing.T) {
 		LayoutMode:            LayoutModeScroll,
 		ScreenScale:           MaxScreenScale,
 		ControlMode:           ControlModeMain,
+		OneStepSideScreens:    2,
+		OneStepMainRatio:      MaxOneStepMainRatio,
 	}) {
 		t.Fatalf("default basic settings = %#v", got)
 	}
 	want := BasicSettings{
 		MaxConcurrentSessions: 8,
-		LayoutMode:            LayoutModeTile,
+		LayoutMode:            LayoutModeOneStep,
 		ScreenScale:           72,
 		ControlMode:           ControlModeAll,
+		OneStepSideScreens:    3,
+		OneStepMainRatio:      70,
 	}
 	if err := store.PutBasicSettings(want); err != nil {
 		t.Fatal(err)
