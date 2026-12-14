@@ -1,14 +1,1 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><mask id="rec"><rect width="48" height="48" fill="#fff"/><rect x="13.4" y="13.4" width="30.2" height="30.2" rx="7.5" fill="#000"/></mask><rect x="4.6" y="4.6" width="27.4" height="27.4" rx="6" fill="currentColor" mask="url(#rec)"/><path fill-rule="evenodd" fill="currentColor" d="M22.4 16.4 H37.599999999999994 Q43.599999999999994 16.4 43.599999999999994 22.4 V37.599999999999994 Q43.599999999999994 43.599999999999994 37.599999999999994 43.599999999999994 H22.4 Q16.4 43.599999999999994 16.4 37.599999999999994 V22.4 Q16.4 16.4 22.4 16.4 Z M25.4 21.9 H34.599999999999994 Q38.099999999999994 21.9 38.099999999999994 25.4 V34.599999999999994 Q38.099999999999994 38.099999999999994 34.599999999999994 38.099999999999994 H25.4 Q21.9 38.099999999999994 21.9 34.599999999999994 V25.4 Q21.9 21.9 25.4 21.9 Z"/></svg>

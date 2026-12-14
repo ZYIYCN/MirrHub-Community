@@ -1844,7 +1844,7 @@ html:not(.tile-layout):not(.onestep-layout-active) .device-card.center-card{box-
 .device-card.layers-hidden .card-top-layer,.device-card.layers-hidden .card-ops{visibility:hidden;transition:transform .35s ease,opacity .35s ease,visibility 0s .35s}
 .card-preview{background:linear-gradient(165deg,#4a5a7a,#1a2030 60%,#0d1017)!important}
 
-/* Lucide 图标：卡片横条/把手白色，菜单深色，尺寸统一 */
+/* 自有图标：卡片横条/把手白色，菜单深色，尺寸统一 */
 .card-ops button .button-icon{width:20px;height:20px;filter:brightness(0) invert(1);opacity:.95}
 .card-handle .button-icon,#fullscreen-controls-toggle .button-icon{width:15px;height:15px;filter:brightness(0) invert(1);opacity:.95;transform:none}
 .card-menu button{display:flex;align-items:center;gap:9px}

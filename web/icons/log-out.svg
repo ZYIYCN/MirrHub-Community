@@ -1,15 +1,1 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7" />
-  <path d="M10 12h10.5" />
-  <path d="m16.5 8 4 4-4 4" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M30.5 6.5 H14.5 Q9.5 6.5 9.5 11.5 V36.5 Q9.5 41.5 14.5 41.5 H30.5" fill="none" stroke="currentColor" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/><polygon points="44,24 33,14.8 33,20.4 20,20.4 20,27.6 33,27.6 33,33.2" fill="currentColor" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/></svg>

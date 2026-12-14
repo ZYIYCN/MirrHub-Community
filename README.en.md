@@ -266,4 +266,4 @@ The native Windows applications are built by the separate **Build Windows applic
 - Issues: [GitHub Issues](https://github.com/ZYIYCN/MirrHub/issues)
 - Releases: [GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases)
 - License: MIT; see [LICENSE](LICENSE)
-- Third-party notices: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Interface icons use [Lucide](https://github.com/lucide-icons/lucide), distributed under the ISC License.
+- Third-party notices: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Interface icons are original MirrHub icons.

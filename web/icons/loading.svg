@@ -1,13 +1,1 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g transform="translate(-2.88 -2.88) scale(1.12)"><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.14" transform="rotate(0 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.26" transform="rotate(45 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.39" transform="rotate(90 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.51" transform="rotate(135 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.63" transform="rotate(180 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.75" transform="rotate(225 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="0.88" transform="rotate(270 24 24)"/><rect x="21.7" y="4.6" width="4.6" height="10.4" rx="2.3" fill="currentColor" opacity="1.00" transform="rotate(315 24 24)"/></g></svg>

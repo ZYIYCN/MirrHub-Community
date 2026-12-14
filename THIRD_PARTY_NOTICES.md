@@ -3,12 +3,6 @@
 MirrHub includes third-party software under its respective license. The MirrHub
 license in `LICENSE` does not replace or restrict the license below.
 
-## Lucide
-
-- Project: Lucide icons
-- Upstream: https://github.com/lucide-icons/lucide
-- Vendored files: `web/icons/*.svg`
-- License: ISC (see `web/icons/LICENSE-lucide.txt`)
 
 ## go-webview2 and go-winloader
 

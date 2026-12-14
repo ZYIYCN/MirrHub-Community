@@ -268,4 +268,4 @@ Windows 原生应用由单独的 **Build Windows applications** 工作流构建�
 - 问题反馈：[GitHub Issues](https://github.com/ZYIYCN/MirrHub/issues)
 - 发布版本：[GitHub Releases](https://github.com/ZYIYCN/MirrHub/releases)
 - 许可证：MIT，见 [LICENSE](LICENSE)
-- 第三方组件声明：见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。界面图标使用 [Lucide](https://github.com/lucide-icons/lucide)，按 ISC 许可证分发。
+- 第三方组件声明：见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。界面图标为 MirrHub 自有图标。
